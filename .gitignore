@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+# Real exports hold the serial number, UUID, MAC address and licence marker.
+HPSETUP.TXT
+*.HPSETUP.TXT
+*_config.txt

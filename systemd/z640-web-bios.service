@@ -1,0 +1,36 @@
+[Unit]
+Description=Web-based BIOS setup for a headless HP Z640
+Documentation=https://github.com/seriousmayhem/z640-web-bios
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/sys/class/firmware-attributes/hp-bioscfg/attributes
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/z640-web-bios
+# Listens on localhost only. Reach it with: ssh -L 8640:127.0.0.1:8640 host
+# Add --allow-reboot to offer a reboot button, --listen ADDRESS to expose it.
+ExecStart=/usr/bin/python3 -m z640bios serve --listen 127.0.0.1 --port 8640
+Restart=on-failure
+RestartSec=5
+
+# Runs as root because writing BIOS settings needs root. Everything else is
+# shut off. Do not add ProtectKernelTunables: it makes /sys read-only.
+StateDirectory=z640-web-bios
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

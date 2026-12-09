@@ -1,0 +1,13 @@
+Headless Boot
+	Disable
+	*Enable
+POST Delay (in seconds)
+	*Disable
+S5 Wake On LAN
+	Disable
+	Boot to Network
+	*Boot to Hard Drive
+Power state after power loss
+	*Power On
+	Power Off
+	Previous State

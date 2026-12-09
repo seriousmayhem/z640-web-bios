@@ -1,0 +1,2145 @@
+{
+ "machine": "HP Z640 Workstation",
+ "bios": "M60 v02.62  01/04/2024",
+ "note": "Captured with 'z640bios list --json --redact'. Values that identify the machine are blank.",
+ "settings": [
+  {
+   "name": "AMT CIRA Timeout",
+   "type": "integer",
+   "readonly": true,
+   "value": "0",
+   "lower_bound": 0,
+   "upper_bound": 255,
+   "scalar_increment": 0
+  },
+  {
+   "name": "Absolute Persistence Module Current State",
+   "type": "enumeration",
+   "readonly": true,
+   "value": "Inactive",
+   "possible_values": [
+    "Inactive",
+    "Active"
+   ]
+  },
+  {
+   "name": "Active CPU Cores Per Processor",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "All cores per processor",
+   "possible_values": [
+    "All cores per processor",
+    "One core per processor",
+    "Two cores per processor"
+   ]
+  },
+  {
+   "name": "Active Management Technology (AMT)",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Admin Password Present",
+   "type": "enumeration",
+   "readonly": true,
+   "value": "No",
+   "possible_values": [
+    "No",
+    "Yes"
+   ]
+  },
+  {
+   "name": "Advanced Error Control",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Apply Custom Defaults and Exit",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "No",
+   "possible_values": [
+    "No",
+    "Yes"
+   ]
+  },
+  {
+   "name": "Apply Factory Defaults and Exit",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "No",
+   "possible_values": [
+    "No",
+    "Yes"
+   ]
+  },
+  {
+   "name": "Are spaces allowed in Administrator and User passwords?",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "No",
+   "possible_values": [
+    "No",
+    "Yes"
+   ]
+  },
+  {
+   "name": "Asset Tracking Number",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 80
+  },
+  {
+   "name": "At least one lower case character is required in Administrator and User passwords",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "No",
+   "possible_values": [
+    "No",
+    "Yes"
+   ]
+  },
+  {
+   "name": "At least one number is required in Administrator and User passwords",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "No",
+   "possible_values": [
+    "No",
+    "Yes"
+   ]
+  },
+  {
+   "name": "At least one symbol is required in Administrator and User passwords",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "No",
+   "possible_values": [
+    "No",
+    "Yes"
+   ]
+  },
+  {
+   "name": "At least one upper case character is required in Administrator and User passwords",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "No",
+   "possible_values": [
+    "No",
+    "Yes"
+   ]
+  },
+  {
+   "name": "Automatic BIOS Update Setting",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Let user decide whether to install updates",
+    "Install all updates automatically",
+    "Install only important updates automatically"
+   ]
+  },
+  {
+   "name": "Automatically Check for Updates",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Monthly",
+   "possible_values": [
+    "Daily",
+    "Weekly",
+    "Monthly"
+   ]
+  },
+  {
+   "name": "Azalia HD Audio",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "BIOS Power-On Hour",
+   "type": "integer",
+   "readonly": false,
+   "value": "0",
+   "lower_bound": 0,
+   "upper_bound": 23,
+   "scalar_increment": 0
+  },
+  {
+   "name": "BIOS Power-On Minute",
+   "type": "integer",
+   "readonly": false,
+   "value": "0",
+   "lower_bound": 0,
+   "upper_bound": 59,
+   "scalar_increment": 0
+  },
+  {
+   "name": "BIOS Timer",
+   "type": "integer",
+   "readonly": true,
+   "value": "5",
+   "lower_bound": 5,
+   "upper_bound": 25,
+   "scalar_increment": 5
+  },
+  {
+   "name": "Boot Block Date",
+   "type": "string",
+   "readonly": true,
+   "value": "07/02/2014",
+   "min_length": 0,
+   "max_length": 22
+  },
+  {
+   "name": "Clear Secure Boot keys",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Clear password jumper",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Honor",
+   "possible_values": [
+    "Ignore",
+    "Honor"
+   ]
+  },
+  {
+   "name": "Configure Legacy Support and Secure Boot",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable Legacy Support and Disable Secure Boot",
+   "possible_values": [
+    "Enable Legacy Support and Disable Secure Boot",
+    "Disable Legacy Support and Enable Secure Boot",
+    "Disable Legacy Support and Disable Secure Boot"
+   ]
+  },
+  {
+   "name": "Configure Option ROM Launch Policy",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "All UEFI",
+   "possible_values": [
+    "All Legacy",
+    "All UEFI",
+    "All UEFI Except Video"
+   ]
+  },
+  {
+   "name": "Cover Lock",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Unlock",
+   "possible_values": [
+    "Unlock",
+    "Lock"
+   ]
+  },
+  {
+   "name": "Cover Removal Sensor",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Notify User",
+    "Setup Password"
+   ]
+  },
+  {
+   "name": "DNS Addresses",
+   "type": "string",
+   "readonly": false,
+   "value": "192.168.1.1",
+   "min_length": 0,
+   "max_length": 255
+  },
+  {
+   "name": "DNS Configuration",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Automatic",
+   "possible_values": [
+    "Automatic",
+    "Manual"
+   ]
+  },
+  {
+   "name": "Data Execution Prevention",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Data transfer timeout",
+   "type": "integer",
+   "readonly": false,
+   "value": "100",
+   "lower_bound": 1,
+   "upper_bound": 65535,
+   "scalar_increment": 100
+  },
+  {
+   "name": "Early Reset Delay",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Enable CPU HWPM",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Autonomous"
+   ]
+  },
+  {
+   "name": "Enhanced Halt State (C1E)",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Enter Build ID",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 55
+  },
+  {
+   "name": "Enter Feature Byte",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 5,
+   "max_length": 249
+  },
+  {
+   "name": "Expansion Chassis Compatibility Mode",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "FAN Idle Mode",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "------",
+   "possible_values": [
+    "------",
+    "+-----",
+    "++----",
+    "+++---",
+    "++++--",
+    "+++++-",
+    "++++++"
+   ]
+  },
+  {
+   "name": "Factory Recovery Boot Support",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Fast Boot",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Force Check on Reboot",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Force HTTP no-cache",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Friday",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Front Chassis Fan Min Speed Percentage",
+   "type": "integer",
+   "readonly": false,
+   "value": "0",
+   "lower_bound": 0,
+   "upper_bound": 100,
+   "scalar_increment": 0
+  },
+  {
+   "name": "Front USB Ports",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Headless Boot",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Hide Unconfigure ME Confirmation Prompt",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "IPv4 Address",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 255
+  },
+  {
+   "name": "IPv4 Configuration",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Automatic",
+   "possible_values": [
+    "Automatic",
+    "Manual"
+   ]
+  },
+  {
+   "name": "IPv4 Gateway",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 255
+  },
+  {
+   "name": "IPv4 Subnet Mask",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 255
+  },
+  {
+   "name": "Idle Power Savings",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Extended",
+   "possible_values": [
+    "Normal",
+    "Extended"
+   ]
+  },
+  {
+   "name": "Integrated MAC Address 1",
+   "type": "string",
+   "readonly": true,
+   "value": "",
+   "min_length": 0,
+   "max_length": 36
+  },
+  {
+   "name": "Intel Hyper-Threading Technology",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Intel TXT(LT) Support",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Intel VT for Directed I!O (VT-d)",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Internal Speaker",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Internal USB Port 1",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Internal USB Port 2",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Internal USB Port 3",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Internal USB Ports",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Isoc Mode",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Legacy Boot Options",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Legacy Boot Order",
+   "type": "ordered-list",
+   "readonly": true,
+   "value": "<no legacy boot options available>",
+   "elements": [
+    "<no legacy boot options available>"
+   ]
+  },
+  {
+   "name": "ME Firmware Mode",
+   "type": "string",
+   "readonly": true,
+   "value": "Disabled",
+   "min_length": 0,
+   "max_length": 18
+  },
+  {
+   "name": "ME Firmware Version",
+   "type": "string",
+   "readonly": true,
+   "value": "9.1.42.3002",
+   "min_length": 0,
+   "max_length": 24
+  },
+  {
+   "name": "ME WatchDog Timer",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "MMIO Assignment Mode",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "64 Bit",
+   "possible_values": [
+    "32 Bit",
+    "64 Bit",
+    "Auto"
+   ]
+  },
+  {
+   "name": "MRC Fast Path on Cold Boot",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "MS Digital Marker",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 98
+  },
+  {
+   "name": "MS UEFI CA key",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Manufacturing Programming Mode",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Lock",
+   "possible_values": [
+    "Unlock",
+    "Lock"
+   ]
+  },
+  {
+   "name": "Memory Size",
+   "type": "string",
+   "readonly": true,
+   "value": "64 GB ECC RDDR4 / 2133 MHz",
+   "min_length": 0,
+   "max_length": 54
+  },
+  {
+   "name": "Mini OROM Display",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Monday",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "NVMe Write Endurance Masking",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Network Controller (AMT)",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Network Controller(AMT) Option ROM Download",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Non-Uniform Memory Access (NUMA)",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "NumLock on at boot",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "OS Timer",
+   "type": "integer",
+   "readonly": true,
+   "value": "5",
+   "lower_bound": 5,
+   "upper_bound": 25,
+   "scalar_increment": 5
+  },
+  {
+   "name": "Optical Media Boot Support",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Ownership Tag",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 80
+  },
+  {
+   "name": "PCI Latency Timer",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "128 PCI Bus Clocks",
+   "possible_values": [
+    "32 PCI Bus Clocks",
+    "64 PCI Bus Clocks",
+    "96 PCI Bus Clocks",
+    "128 PCI Bus Clocks",
+    "160 PCI Bus Clocks",
+    "192 PCI Bus Clocks",
+    "224 PCI Bus Clocks",
+    "248 PCI Bus Clocks"
+   ]
+  },
+  {
+   "name": "PCI SERR# Generation",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "PCI VGA Palette Snooping",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "PCIe ACS",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "PCIe Performance Mode",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "PCIe Training Reset",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "POST Delay (in seconds)",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "5 Seconds",
+    "10 Seconds",
+    "15 Seconds",
+    "20 Seconds",
+    "30 Seconds",
+    "40 Seconds",
+    "50 Seconds",
+    "60 Seconds"
+   ]
+  },
+  {
+   "name": "PXE Internal NIC boot",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Password Minimum Length",
+   "type": "integer",
+   "readonly": false,
+   "value": "8",
+   "lower_bound": 4,
+   "upper_bound": 32,
+   "scalar_increment": 8
+  },
+  {
+   "name": "Password prompt on F9 F11 & F12",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Permanent Disable Absolute Persistence Module Set Once",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "No",
+   "possible_values": [
+    "No",
+    "Yes"
+   ]
+  },
+  {
+   "name": "Platform Event Trap (PET) Progress",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Power state after power loss",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Power Off",
+   "possible_values": [
+    "Power On",
+    "Power Off",
+    "Previous State"
+   ]
+  },
+  {
+   "name": "Power-On Password Present",
+   "type": "enumeration",
+   "readonly": true,
+   "value": "No",
+   "possible_values": [
+    "No",
+    "Yes"
+   ]
+  },
+  {
+   "name": "Processor 1 CPU0-DIMM1",
+   "type": "string",
+   "readonly": true,
+   "value": "16 GB Samsung",
+   "min_length": 0,
+   "max_length": 28
+  },
+  {
+   "name": "Processor 1 CPU0-DIMM3",
+   "type": "string",
+   "readonly": true,
+   "value": "16 GB Samsung",
+   "min_length": 0,
+   "max_length": 28
+  },
+  {
+   "name": "Processor 1 CPU0-DIMM6",
+   "type": "string",
+   "readonly": true,
+   "value": "16 GB Samsung",
+   "min_length": 0,
+   "max_length": 28
+  },
+  {
+   "name": "Processor 1 CPU0-DIMM8",
+   "type": "string",
+   "readonly": true,
+   "value": "16 GB Samsung",
+   "min_length": 0,
+   "max_length": 28
+  },
+  {
+   "name": "Processor 1 Cache Size (L1!L2!L3)",
+   "type": "string",
+   "readonly": true,
+   "value": "512 KB / 2 MB / 20 MB",
+   "min_length": 0,
+   "max_length": 44
+  },
+  {
+   "name": "Processor 1 MicroCode Revision",
+   "type": "string",
+   "readonly": true,
+   "value": "B000040",
+   "min_length": 0,
+   "max_length": 16
+  },
+  {
+   "name": "Processor 1 Speed",
+   "type": "string",
+   "readonly": true,
+   "value": "2100 MHz",
+   "min_length": 0,
+   "max_length": 18
+  },
+  {
+   "name": "Processor 1 Stepping",
+   "type": "string",
+   "readonly": true,
+   "value": "1",
+   "min_length": 0,
+   "max_length": 4
+  },
+  {
+   "name": "Processor 1 Type",
+   "type": "string",
+   "readonly": true,
+   "value": "Intel(R) Xeon(R) CPU E5-2620 v4 @ 2.10GHz",
+   "min_length": 0,
+   "max_length": 84
+  },
+  {
+   "name": "Product Family",
+   "type": "string",
+   "readonly": false,
+   "value": "103C_53335X G=D",
+   "min_length": 0,
+   "max_length": 48
+  },
+  {
+   "name": "Product Name",
+   "type": "string",
+   "readonly": false,
+   "value": "HP Z640 Workstation",
+   "min_length": 0,
+   "max_length": 40
+  },
+  {
+   "name": "Prompt for Admin password on Capsule Update",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Proxy Address",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 255
+  },
+  {
+   "name": "QPI Snoop Mode",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Early Snoop",
+   "possible_values": [
+    "Early Snoop",
+    "Home Snoop",
+    "Cluster On Die",
+    "Directory With OSB"
+   ]
+  },
+  {
+   "name": "Ready to disable MS UEFI CA Key",
+   "type": "enumeration",
+   "readonly": true,
+   "value": "Ready",
+   "possible_values": [
+    "Not Ready",
+    "Ready"
+   ]
+  },
+  {
+   "name": "Rear Chassis Fan Min Speed Percentage",
+   "type": "integer",
+   "readonly": false,
+   "value": "0",
+   "lower_bound": 0,
+   "upper_bound": 100,
+   "scalar_increment": 0
+  },
+  {
+   "name": "Rear USB Port 1",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Rear USB Port 2",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Rear USB Port 3",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Rear USB Port 4",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Rear USB Port 5",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Rear USB Port 6",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Rear USB Ports",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Reference Code Revision",
+   "type": "string",
+   "readonly": true,
+   "value": "4.04.00",
+   "min_length": 0,
+   "max_length": 16
+  },
+  {
+   "name": "Remote Assistance Process",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Remote HP PC Hardware Diagnostics Custom Client Download Url",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 256
+  },
+  {
+   "name": "Remote HP PC Hardware Diagnostics Custom Client Upload Url",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 256
+  },
+  {
+   "name": "Remote HP PC Hardware Diagnostics Execute On Next Boot",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Remote HP PC Hardware Diagnostics Is Smtp Url",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Remote HP PC Hardware Diagnostics Last Execution Status",
+   "type": "integer",
+   "readonly": false,
+   "value": "0",
+   "lower_bound": 0,
+   "upper_bound": -1,
+   "scalar_increment": 0
+  },
+  {
+   "name": "Remote HP PC Hardware Diagnostics Last Execution Time Stamp",
+   "type": "string",
+   "readonly": true,
+   "value": "",
+   "min_length": 0,
+   "max_length": 256
+  },
+  {
+   "name": "Remote HP PC Hardware Diagnostics Scheduled Execution Enabled",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Remote HP PC Hardware Diagnostics Scheduled Execution Frequency",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Weekly",
+   "possible_values": [
+    "Daily",
+    "Weekly",
+    "Monthly"
+   ]
+  },
+  {
+   "name": "Remote HP PC Hardware Diagnostics Upload Server Password",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 256
+  },
+  {
+   "name": "Remote HP PC Hardware Diagnostics Upload Server Username",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 256
+  },
+  {
+   "name": "Remote HP PC Hardware Diagnostics Use Custom Download Url",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Reset Secure Boot keys to factory defaults",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Riser Isolation",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Runtime Power Management",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "S4!S5 Max Power Savings",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "S5 Wake On LAN",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Boot to Hard Drive",
+   "possible_values": [
+    "Disable",
+    "Boot to Network",
+    "Boot to Hard Drive"
+   ]
+  },
+  {
+   "name": "SAS Option ROM",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "SATA Controller",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "SATA Controller Mode",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "RAID",
+   "possible_values": [
+    "IDE",
+    "AHCI",
+    "RAID"
+   ]
+  },
+  {
+   "name": "SATA Port 0",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "SATA Port 0 eSATA",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "SATA Port 1",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "SATA Port 1 eSATA",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "SBRevID",
+   "type": "string",
+   "readonly": true,
+   "value": "0005",
+   "min_length": 10,
+   "max_length": 10
+  },
+  {
+   "name": "SKU Number",
+   "type": "string",
+   "readonly": false,
+   "value": "F2D64AV",
+   "min_length": 0,
+   "max_length": 48
+  },
+  {
+   "name": "Saturday",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Save Custom Defaults",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Do not Save",
+   "possible_values": [
+    "Do not Save",
+    "Save"
+   ]
+  },
+  {
+   "name": "Select Keyboard Layout",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "English",
+   "possible_values": [
+    "English",
+    "Deutsch",
+    "Espanol",
+    "Italiano",
+    "Francais",
+    "Japanese",
+    "Portugues",
+    "Dansk",
+    "Svenska",
+    "Nederlands",
+    "Norsk",
+    "Suomi"
+   ]
+  },
+  {
+   "name": "Select Language",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "English",
+   "possible_values": [
+    "English",
+    "Deutsch",
+    "Espanol",
+    "Italiano",
+    "Francais",
+    "Japanese",
+    "Portugues",
+    "Dansk",
+    "Svenska",
+    "Nederlands",
+    "Norsk",
+    "Suomi",
+    "Simplified Chinese",
+    "Traditional Chinese"
+   ]
+  },
+  {
+   "name": "Serial Number",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 32
+  },
+  {
+   "name": "Slot 1 - PCI Express x1",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 1 Error Handling",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 1 Limit PCIe Speed",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Auto",
+   "possible_values": [
+    "Auto",
+    "Gen1 (2.5Gbps)",
+    "Gen2 (5Gbps)"
+   ]
+  },
+  {
+   "name": "Slot 1 Option ROM Download",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Slot 2 - PCI Express x16",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 2 Bifurcation",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Auto",
+   "possible_values": [
+    "Auto",
+    "x8x8",
+    "x4x4x4x4"
+   ]
+  },
+  {
+   "name": "Slot 2 Error Handling",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 2 Limit PCIe Speed",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Gen3 (8Gbps)",
+   "possible_values": [
+    "Auto",
+    "Gen1 (2.5Gbps)",
+    "Gen2 (5Gbps)",
+    "Gen3 (8Gbps)"
+   ]
+  },
+  {
+   "name": "Slot 2 Option ROM Download",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Slot 3 - PCI Express x4",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 3 Error Handling",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 3 Limit PCIe Speed",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Auto",
+   "possible_values": [
+    "Auto",
+    "Gen1 (2.5Gbps)",
+    "Gen2 (5Gbps)"
+   ]
+  },
+  {
+   "name": "Slot 3 Option ROM Download",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Slot 4 - PCI Express x8",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 4 Bifurcation",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Auto",
+   "possible_values": [
+    "Auto",
+    "x8",
+    "x4x4"
+   ]
+  },
+  {
+   "name": "Slot 4 Error Handling",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 4 Limit PCIe Speed",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Auto",
+   "possible_values": [
+    "Auto",
+    "Gen1 (2.5Gbps)",
+    "Gen2 (5Gbps)",
+    "Gen3 (8Gbps)"
+   ]
+  },
+  {
+   "name": "Slot 4 Option ROM Download",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Slot 5 - PCI Express x16",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 5 Bifurcation",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Auto",
+   "possible_values": [
+    "Auto",
+    "x8x8",
+    "x4x4x4x4"
+   ]
+  },
+  {
+   "name": "Slot 5 Error Handling",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 5 Limit PCIe Speed",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Gen3 (8Gbps)",
+   "possible_values": [
+    "Auto",
+    "Gen1 (2.5Gbps)",
+    "Gen2 (5Gbps)",
+    "Gen3 (8Gbps)"
+   ]
+  },
+  {
+   "name": "Slot 5 Option ROM Download",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Slot 6 - PCI",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 6 Error Handling",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Enable",
+    "Disable"
+   ]
+  },
+  {
+   "name": "Slot 6 Option ROM Download",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Sunday",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "System BIOS Version",
+   "type": "string",
+   "readonly": true,
+   "value": "M60 v02.62  01/04/2024",
+   "min_length": 0,
+   "max_length": 46
+  },
+  {
+   "name": "System Board CT Number",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 14
+  },
+  {
+   "name": "System Board ID",
+   "type": "string",
+   "readonly": true,
+   "value": "212A",
+   "min_length": 0,
+   "max_length": 10
+  },
+  {
+   "name": "System Management Command",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "TPM Activation Policy",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Allow user to reject",
+   "possible_values": [
+    "Allow user to reject",
+    "No prompts"
+   ]
+  },
+  {
+   "name": "TPM Clear",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Do not Clear",
+   "possible_values": [
+    "Do not Clear",
+    "Clear"
+   ]
+  },
+  {
+   "name": "TPM Device",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Available",
+   "possible_values": [
+    "Hidden",
+    "Available"
+   ]
+  },
+  {
+   "name": "TPM Specification Version",
+   "type": "string",
+   "readonly": true,
+   "value": "1.2",
+   "min_length": 0,
+   "max_length": 8
+  },
+  {
+   "name": "TPM State",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Thunderbolt Mode",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Unique ID",
+   "possible_values": [
+    "Legacy Mode",
+    "Unique ID",
+    "One Time Saved Key",
+    "DP++ Only"
+   ]
+  },
+  {
+   "name": "Thursday",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Tuesday",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Turbo Mode",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "UEFI Boot Options",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "UEFI Boot Order",
+   "type": "ordered-list",
+   "readonly": false,
+   "value": "HDD:SLOT4:1;CDROM:SATA:1;HDD:USB:1;NETWORK IPV4:EMBEDDED:1;NETWORK IPV6:EMBEDDED:1",
+   "elements": [
+    "HDD:SLOT4:1",
+    "CDROM:SATA:1",
+    "HDD:USB:1",
+    "NETWORK IPV4:EMBEDDED:1",
+    "NETWORK IPV6:EMBEDDED:1"
+   ]
+  },
+  {
+   "name": "USB Configure",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "USB Media Boot Support",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Unconfigure AMT on next boot",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Unique Blink States",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Universally Unique Identifier (UUID)",
+   "type": "string",
+   "readonly": true,
+   "value": "",
+   "min_length": 0,
+   "max_length": 32
+  },
+  {
+   "name": "Update Address",
+   "type": "string",
+   "readonly": false,
+   "value": "",
+   "min_length": 0,
+   "max_length": 255
+  },
+  {
+   "name": "Update BIOS via Network",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Update Source",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "HP",
+   "possible_values": [
+    "HP",
+    "Custom"
+   ]
+  },
+  {
+   "name": "Use Proxy",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Virtualization Technology (VT-x)",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "Wednesday",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "sSATA Controller",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "sSATA Controller Mode",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "RAID",
+   "possible_values": [
+    "IDE",
+    "AHCI",
+    "RAID"
+   ]
+  },
+  {
+   "name": "sSATA Port 0",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "sSATA Port 0 eSATA",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "sSATA Port 1",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "sSATA Port 1 eSATA",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "sSATA Port 2",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "sSATA Port 2 eSATA",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "sSATA Port 3",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "sSATA Port 3 eSATA",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Disable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  },
+  {
+   "name": "xHCI Controller",
+   "type": "enumeration",
+   "readonly": false,
+   "value": "Enable",
+   "possible_values": [
+    "Disable",
+    "Enable"
+   ]
+  }
+ ]
+}

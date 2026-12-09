@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIOS setup</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="login-form" class="card">
+    <h1>BIOS setup</h1>
+    <p>Enter the access token. On the machine, <code>sudo python3 -m z640bios token</code> prints it.</p>
+    <input id="login-token" type="password" autocomplete="current-password" placeholder="Access token" required autofocus>
+    <button class="primary" type="submit">Sign in</button>
+    <p id="login-error" class="bad" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="ident">
+      <strong id="m-product">&nbsp;</strong>
+      <span id="m-detail" class="dim"></span>
+    </div>
+    <div id="badges" class="badges"></div>
+    <div class="tools">
+      <input id="search" type="search" placeholder="Search settings" aria-label="Search settings">
+      <button id="refresh" title="Read every setting again">Refresh</button>
+      <button id="logout">Sign out</button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="nav" aria-label="Sections"></nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <footer id="stagebar" hidden>
+    <span id="stage-count"></span>
+    <span class="spacer"></span>
+    <button id="discard">Discard</button>
+    <button id="review" class="primary">Review and apply</button>
+  </footer>
+</div>
+
+<dialog id="dlg"><div id="dlg-body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

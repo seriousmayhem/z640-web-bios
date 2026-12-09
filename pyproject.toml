@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "z640-web-bios"
+description = "Web-based BIOS setup for a headless HP Z640, over the Linux hp-bioscfg driver"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dynamic = ["version"]
+dependencies = []
+
+[project.scripts]
+z640bios = "z640bios.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/seriousmayhem/z640-web-bios"
+
+[tool.setuptools]
+packages = ["z640bios"]
+
+[tool.setuptools.package-data]
+z640bios = ["static/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "z640bios.__version__" }
