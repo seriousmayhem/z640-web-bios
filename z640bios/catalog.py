@@ -119,17 +119,16 @@ def risk(name, new_value):
     return None
 
 
+# Advice shown under the name at all times. What a setting *is* lives in
+# help.py, behind the info badge.
 NOTES = {
-    "Headless Boot": "Lets the machine finish start-up with no graphics card or monitor. "
-                     "Required for a GPU-compute box whose cards have no display outputs.",
+    "Headless Boot": "Required for a machine whose only graphics cards have no display outputs.",
     "Virtualization Technology (VT-x)": "Needed for KVM (/dev/kvm) and anything built on it.",
-    "Intel VT for Directed I!O (VT-d)": "IOMMU. Needed for PCI passthrough. With it on, the "
-                                        "kernel routes device-to-device traffic through the IOMMU.",
-    "Power state after power loss": "Set this to power on so the machine comes back by itself "
+    "Intel VT for Directed I!O (VT-d)": "Needed for PCI passthrough. With it on, the kernel "
+                                        "routes device-to-device traffic through the IOMMU.",
+    "Power state after power loss": "Set this to Power On so the machine comes back by itself "
                                     "after an outage.",
     "S5 Wake On LAN": "Lets a magic packet start the machine from soft-off.",
     "POST Delay (in seconds)": "Only useful with a screen attached. Costs boot time.",
-    "Fast Boot": "Skips some hardware checks at start-up.",
-    "FAN Idle Mode": "Minimum chassis fan level. More plus signs means a higher floor.",
-    "UEFI Boot Order": "First entry is tried first.",
+    "TPM Activation Policy": "With no screen, nobody can answer the prompt.",
 }

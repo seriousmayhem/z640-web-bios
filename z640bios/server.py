@@ -25,7 +25,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, catalog, core, hpsetup
+from . import __version__, catalog, core, hpsetup, presets
 from .firmware import FirmwareError, ValidationError
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
@@ -59,6 +59,7 @@ class App:
         self.sessions = {}
         self.lock = threading.Lock()
         self.failed_logins = []
+        self.presets = presets.Presets(state.dir)
         self.hosts = {"localhost", socket.gethostname().lower(), socket.getfqdn().lower()}
         self.hosts.update(h.lower() for h in allow_hosts)
         self.cache_seconds = cache_seconds
@@ -148,6 +149,12 @@ class App:
             if e.get("ok") and e["name"] not in names:
                 names.append(e["name"])
         return names
+
+    def preset_view(self):
+        """Every preset with what applying it would change right now."""
+        settings = self.settings()
+        return {"presets": [dict(p, plan=core.values_plan(self.fw, p["values"], settings))
+                            for p in self.presets.all()]}
 
     def view(self, fresh=False):
         settings = self.settings(fresh)
@@ -271,6 +278,14 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/history":
                 return self._send(200, {"history": app.state.history(),
                                         "snapshots": app.state.snapshots()})
+            if path == "/api/presets":
+                return self._send(200, app.preset_view())
+            if path == "/api/preset-export":
+                preset = app.presets.get(q.get("id", [""])[0])
+                fmt = "utf16" if q.get("format", ["utf16"])[0] == "utf16" else "ascii"
+                text = hpsetup.dump(presets.as_settings(app.fw, preset))
+                return self._send(200, hpsetup.encode(text, fmt), "application/octet-stream", {
+                    "Content-Disposition": f'attachment; filename="{preset["id"]}.HPSETUP.TXT"'})
             if path == "/api/snapshot":
                 return self._send(200, core.snapshot_diff(app.fw, app.state, q.get("id", [""])[0]))
         except (FirmwareError, OSError) as e:
@@ -324,6 +339,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(text, str):
                     raise ValidationError("'text' must hold the file's contents")
                 return self._send(200, core.import_plan(app.fw, text))
+            if path == "/api/presets":
+                pid = app.presets.save(app.fw, body.get("name", ""), body.get("values"),
+                                       description=body.get("description", ""),
+                                       replace=body.get("replace") is True)
+                return self._send(200, {"ok": True, "id": pid})
+            if path == "/api/presets/delete":
+                app.presets.delete(str(body.get("id", "")))
+                return self._send(200, {"ok": True})
             if path == "/api/reboot":
                 if not app.allow_reboot:
                     return self._error(403, "Reboot from the web page is off. Start the server "

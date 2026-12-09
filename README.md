@@ -2,7 +2,7 @@
 
 A web page for changing the BIOS settings of an HP Z640 that has no graphics card, no monitor and no BMC.
 
-![The Boot section with one change staged](docs/screenshot.png)
+![The Boot section with two explanations open and one change staged](docs/screenshot.png)
 
 The Z640 is a cheap way to run two big compute GPUs. Cards like the Tesla V100 have no display outputs, and with both x16 slots full there is no room left for a card that does. The F10 setup screen is then out of reach: every BIOS change means pulling a GPU and fitting a video card.
 
@@ -16,7 +16,9 @@ It needs Python 3.9 or newer and nothing else. No HP software, no kernel module 
 ## What it does
 
 - Shows every setting the firmware exposes (216 on a Z640 with BIOS M60 v02.62), grouped the way the F10 menu roughly is, with search.
+- Explains each setting. The **i** badge beside a name opens a plain-language description, and search looks through the descriptions too.
 - Stages changes. Nothing is written until you review the list and confirm.
+- Has presets: named groups of settings applied together, some built in and any number of your own.
 - Checks each value against what the firmware says it accepts before writing anything. One bad value stops the whole batch.
 - Asks for explicit confirmation before changes that can lock you out: turning Headless Boot off, boot order, Secure Boot mode, SATA mode, disabling a slot or the network port, TPM, factory defaults.
 - Saves a snapshot of every setting before each batch, keeps a history of what was written, and can stage the way back to any snapshot.
@@ -63,6 +65,37 @@ cd /opt/z640-web-bios && sudo python3 -m z640bios token      # prints the access
 
 Edit `ExecStart` in the unit to change the address or add `--allow-reboot`.
 
+## Explanations
+
+HP publishes no reference for the Z640's settings under the names the firmware uses. The descriptions in `z640bios/helptext.py` were put together from HP's Computer Setup chapters for this and related workstations, Intel's documentation of the underlying features, and running the machine. About a dozen settings have no description anywhere we could find; their text says so and gives only what the name implies. Corrections are welcome.
+
+## Presets
+
+![The Presets page](docs/presets.png)
+
+A preset is a named group of setting values. Choosing one compares it with the machine and stages the differences, so it passes through the same review, warnings and snapshot as any other change. A preset writes nothing by itself.
+
+Built in:
+
+| Preset | What it sets |
+|---|---|
+| Headless essentials | Headless Boot on, no POST delay, power on after a power cut, Wake On LAN to disk, standby power kept for wake-up, no cover-removal prompt |
+| Compute GPUs | 64-bit MMIO for cards with very large memory windows, VT-d off so card-to-card transfers take the direct path |
+| Virtual machines | VT-x on |
+| Virtual machines with PCI passthrough | VT-x, VT-d and PCIe ACS on |
+
+To make your own, change the settings you want in the page and choose **Save as preset…** in the bar at the bottom, or use the command line. Your presets live in `presets.json` in the state directory and can be downloaded as trimmed `HPSETUP.TXT` files for HP's tools. They are useful after a BIOS reset or update returns settings to their defaults, and for bringing a second machine to the same state. A preset cannot hold read-only or identity fields.
+
+```sh
+python3 -m z640bios preset list
+python3 -m z640bios preset show headless
+sudo python3 -m z640bios preset apply headless
+sudo python3 -m z640bios preset save "Night shift" "FAN Idle Mode=++----" "Turbo Mode=Disable"
+sudo python3 -m z640bios preset delete night-shift
+```
+
+The built-in presets are written for BIOS M60 v02.62. On other firmware, names or values that do not exist are reported and left alone.
+
 ## Reaching it remotely
 
 | How | Command | Notes |
@@ -100,7 +133,7 @@ sudo python3 -m z640bios import HPSETUP.TXT              # compare only
 sudo python3 -m z640bios import HPSETUP.TXT --apply
 ```
 
-`set` and `import --apply` refuse risky changes unless you add `--yes-risky`. Use `get -v` to see the values a setting accepts; names and values are the firmware's own and are case-sensitive.
+`set` and `import --apply` refuse risky changes unless you add `--yes-risky`. Use `get -v` to see what a setting means and the values it accepts; names and values are the firmware's own and are case-sensitive.
 
 ## How it works, and what we learned on a real Z640
 

@@ -6,7 +6,7 @@ import json
 import os
 import sys
 
-from . import __version__, catalog, core, hpsetup
+from . import __version__, catalog, core, hpsetup, presets
 from .firmware import Firmware, FirmwareError
 from .server import App, load_or_create_token, make_server
 
@@ -79,6 +79,8 @@ def cmd_get(args, fw):
         sys.exit(f"Unknown setting: {args.name}")
     print(s["value"])
     if args.verbose:
+        if s.get("help"):
+            print(f"  {s['help']}", file=sys.stderr)
         for key in ("type", "possible_values", "lower_bound", "upper_bound", "scalar_increment",
                     "min_length", "max_length", "elements", "readonly"):
             if s.get(key) not in (None, []):
@@ -119,13 +121,7 @@ def _apply(fw, args, changes, source):
 
 
 def cmd_set(args, fw):
-    changes = {}
-    for pair in args.assignments:
-        name, sep, value = pair.partition("=")
-        if not sep:
-            sys.exit(f"Expected NAME=VALUE, got: {pair}")
-        changes[name.replace("/", "!") if name.replace("/", "!") in fw.meta() else name] = value
-    _apply(fw, args, changes, "cli set")
+    _apply(fw, args, _pairs(fw, args.assignments), "cli set")
 
 
 def cmd_export(args, fw):
@@ -153,6 +149,65 @@ def cmd_import(args, fw):
         _apply(fw, args, {c["name"]: c["new"] for c in plan["changes"]}, f"cli import {args.file}")
     elif plan["changes"]:
         print("Nothing written. Re-run with --apply to write these.")
+
+
+def cmd_preset(args, fw):
+    store = presets.Presets(args.state_dir)
+    if args.action == "list":
+        for p in store.all():
+            plan = core.values_plan(fw, p["values"])
+            status = (f"{len(plan['changes'])} of {len(p['values'])} differ"
+                      if plan["changes"] else "matches this machine")
+            kind = "built-in" if p["builtin"] else "yours"
+            print(f"{p['id']:24} {p['name']}  [{kind}, {status}]")
+        return
+    if args.action == "save":
+        if not args.rest or not args.rest[0] or "=" in args.rest[0]:
+            sys.exit('Usage: preset save "Preset name" "Setting=Value" ...')
+        pid = store.save(fw, args.rest[0], _pairs(fw, args.rest[1:]),
+                         description=args.description or "", replace=args.replace)
+        print(f"saved preset {pid}")
+        return
+    if len(args.rest) != 1:
+        sys.exit(f"Usage: preset {args.action} PRESET")
+    p = store.get(args.rest[0])
+    if args.action == "delete":
+        store.delete(p["id"])
+        print(f"deleted preset {p['id']}")
+        return
+    plan = core.values_plan(fw, p["values"])
+    if args.action == "show":
+        print(f"{p['name']}\n{p.get('description', '')}\n")
+        differs = {c["name"]: c for c in plan["changes"]}
+        for name, value in p["values"].items():
+            label = name.replace("!", "/")
+            if name in plan["unknown"]:
+                print(f"  {label} = {value}   (not on this machine)")
+            elif name in differs:
+                print(f"  {label} = {value}   (now: {differs[name]['current']})")
+            else:
+                print(f"  {label} = {value}")
+        return
+    # apply
+    if not plan["changes"]:
+        print("This machine already matches the preset.")
+        return
+    bad = [c for c in plan["changes"] if c.get("error")]
+    if bad:
+        for c in bad:
+            print(f"INVALID {c['name']}: {c['error']}", file=sys.stderr)
+        sys.exit(2)
+    _apply(fw, args, {c["name"]: c["new"] for c in plan["changes"]}, f"cli preset {p['id']}")
+
+
+def _pairs(fw, assignments):
+    changes = {}
+    for pair in assignments:
+        name, sep, value = pair.partition("=")
+        if not sep:
+            sys.exit(f"Expected NAME=VALUE, got: {pair}")
+        changes[name.replace("/", "!") if name.replace("/", "!") in fw.meta() else name] = value
+    return changes
 
 
 def cmd_token(args, fw):
@@ -214,6 +269,15 @@ def main(argv=None):
     s.add_argument("--apply", action="store_true", help="write the differences")
     writer(s)
     s.set_defaults(func=cmd_import)
+
+    s = sub.add_parser("preset", help="named groups of settings: list, show, apply, save, delete")
+    s.add_argument("action", choices=["list", "show", "apply", "save", "delete"])
+    s.add_argument("rest", nargs="*", metavar="PRESET or NAME=VALUE",
+                   help='the preset; for save, its name followed by "Setting=Value" pairs')
+    s.add_argument("--description", help="for save: what the preset is for")
+    s.add_argument("--replace", action="store_true", help="for save: overwrite an existing preset")
+    writer(s)
+    s.set_defaults(func=cmd_preset)
 
     s = sub.add_parser("token", help="print the web access token")
     s.add_argument("--token-file")

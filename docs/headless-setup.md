@@ -125,7 +125,7 @@ This tool reads and writes the same file format without the module: **Import and
 
 ## Settings worth having on a headless Z640
 
-Names are as the firmware spells them. Check the allowed values with `python3 -m z640bios get "NAME" -v`.
+The first four rows are the built-in **Headless essentials** preset: `sudo python3 -m z640bios preset apply headless`, or the Presets page. Names are as the firmware spells them. Check the allowed values with `python3 -m z640bios get "NAME" -v`.
 
 | Setting | Value | Why |
 |---|---|---|

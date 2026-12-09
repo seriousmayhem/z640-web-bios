@@ -1,14 +1,15 @@
 "use strict";
 (() => {
 const $ = (id) => document.getElementById(id);
-const IMPORT = "Import and export", HISTORY = "History and snapshots";
+const PRESETS = "Presets", IMPORT = "Import and export", HISTORY = "History and snapshots";
 
 let view = null;              // last /api/state
 let staged = new Map();       // setting name -> new value (string)
 let section = null;
 let query = "";
 const revealed = new Set();
-let importResult = null, historyData = null, snapshotDiff = null;
+const helpOpen = new Set();   // settings whose explanation is showing
+let importResult = null, historyData = null, snapshotDiff = null, presetData = null;
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -79,6 +80,7 @@ async function load(fresh) {
     const s = byName(name);
     if (!s || s.value === value) staged.delete(name);
   }
+  presetData = null;
   if (!section) section = view.categories[0];
   $("app").hidden = false;
   render();
@@ -115,7 +117,7 @@ function renderHeader() {
 
 function matches(s) {
   if (!query) return true;
-  return (s.label + " " + s.value + " " + (s.possible_values || []).join(" ")).toLowerCase().includes(query);
+  return (s.label + " " + s.value + " " + (s.possible_values || []).join(" ") + " " + (s.help || "")).toLowerCase().includes(query);
 }
 
 function renderNav() {
@@ -130,7 +132,7 @@ function renderNav() {
     const rows = view.settings.filter((s) => s.category === cat);
     nav.append(item(cat, rows.length, rows.filter((s) => staged.has(s.name)).length));
   }
-  nav.append(h("hr"), item(IMPORT, null), item(HISTORY, null));
+  nav.append(h("hr"), item(PRESETS, null), item(IMPORT, null), item(HISTORY, null));
 }
 
 function renderMain() {
@@ -139,7 +141,8 @@ function renderMain() {
     const rows = view.settings.filter(matches);
     main.append(h("h2", {}, rows.length + " setting" + (rows.length === 1 ? "" : "s") + " matching “" + query + "”"));
     main.append(settingList(rows, true));
-  } else if (section === IMPORT) renderImport(main);
+  } else if (section === PRESETS) renderPresets(main);
+  else if (section === IMPORT) renderImport(main);
   else if (section === HISTORY) renderHistory(main);
   else {
     main.append(h("h2", {}, section));
@@ -167,10 +170,20 @@ function settingRow(s, showCategory) {
   const id = "f-" + s.name.replace(/[^A-Za-z0-9]+/g, "-");
   const row = h("div", {class: "row" + (changed ? " changed" : "") + (s.readonly ? " ro" : ""),
                         "data-name": s.name, "data-cat": showCategory ? "1" : "0"});
+  const open = helpOpen.has(s.name);
+  const info = s.help ? h("button", {class: "info", type: "button", "aria-expanded": open ? "true" : "false",
+    "aria-controls": id + "-help", "aria-label": "What " + s.label + " means", title: "What this setting means",
+    onclick: () => {
+      if (helpOpen.has(s.name)) helpOpen.delete(s.name); else helpOpen.add(s.name);
+      row.replaceWith(settingRow(s, showCategory));
+      const again = document.querySelector('[data-name="' + CSS.escape(s.name) + '"] .info');
+      if (again) again.focus();
+    }}, "i") : null;
   row.append(h("div", {class: "what"},
-    h("label", {for: id}, s.label),
+    h("div", {class: "name"}, h("label", {for: id}, s.label), info),
     showCategory ? h("div", {class: "dim small"}, s.category) : null,
     s.note ? h("div", {class: "note"}, s.note) : null,
+    open ? h("div", {class: "help", id: id + "-help"}, s.help) : null,
     changed ? h("div", {class: "was"}, "Now: ", h("code", {}, display(s, s.value)), " ",
       h("button", {class: "link", onclick: () => stage(s, s.value)}, "Undo")) : null));
   row.append(h("div", {class: "control"}, control(s, value, id)));
@@ -234,6 +247,7 @@ function renderStage() {
 }
 
 $("discard").addEventListener("click", () => { staged.clear(); render(); });
+$("save-preset").addEventListener("click", askSavePreset);
 $("review").addEventListener("click", review);
 
 function openDialog(...content) {
@@ -335,6 +349,83 @@ function stageMany(changes) {
   }
   render();
   toast(n + " change" + (n === 1 ? "" : "s") + " staged. Review them before applying.");
+}
+
+// ---- presets ---------------------------------------------------------------------
+
+async function renderPresets(main) {
+  main.append(h("h2", {}, PRESETS),
+    h("p", {}, "A preset is a named group of settings applied together. Choosing one stages its differences from this machine; nothing is written until you review and apply."),
+    h("p", {class: "dim small"}, "To make your own, change the settings you want, then choose “Save as preset…” in the bar at the bottom."));
+  if (!presetData) {
+    main.append(h("p", {class: "dim"}, "Loading…"));
+    try { presetData = await api("/api/presets"); } catch (e) { return toast(e.message, true); }
+    if (section === PRESETS && !query) renderMain();
+    return;
+  }
+  for (const p of presetData.presets) main.append(presetCard(p));
+}
+
+function presetCard(p) {
+  const plan = p.plan, ok = plan.changes.filter((c) => !c.error), total = Object.keys(p.values).length;
+  const differs = new Map(plan.changes.map((c) => [c.name, c]));
+  const status = plan.changes.length
+    ? h("span", {class: "badge warn"}, plan.changes.length + " of " + total + " differ")
+    : h("span", {class: "badge good"}, plan.unknown.length === total ? "Not for this machine" : "This machine matches");
+  const rows = Object.entries(p.values).map(([name, value]) => {
+    const s = byName(name), c = differs.get(name);
+    return h("tr", {class: c && c.error ? "problem" : ""},
+      h("td", {}, s ? s.label : name.replace(/!/g, "/"),
+        c && c.risk ? h("div", {class: "warn small"}, "⚠ " + c.risk) : null,
+        c && c.error ? h("div", {class: "bad small"}, c.error) : null),
+      h("td", {}, h("code", {}, s ? display(s, value) : value)),
+      h("td", {class: "dim"}, !s ? "not on this machine" : c ? ["now ", h("code", {}, display(s, c.current))] : "already set"));
+  });
+  return h("section", {class: "preset", "data-preset": p.id},
+    h("div", {class: "preset-head"}, h("h3", {}, p.name), h("span", {class: "badge"}, p.builtin ? "Built-in" : "Yours"), status),
+    p.description ? h("p", {}, p.description) : null,
+    h("details", {}, h("summary", {}, total + " setting" + (total === 1 ? "" : "s")),
+      h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Setting"), h("th", {}, "Preset value"), h("th", {}, "This machine"))), h("tbody", {}, rows))),
+    h("p", {class: "buttons"},
+      ok.length && view.can_write ? h("button", {class: "primary", onclick: () => stageMany(ok)},
+        "Stage " + ok.length + " change" + (ok.length === 1 ? "" : "s")) : null,
+      h("button", {title: "A file HP's own tools can import", onclick: () => { location.href = "/api/preset-export?id=" + encodeURIComponent(p.id); }}, "Download as HPSETUP"),
+      p.builtin ? null : h("button", {onclick: () => askDeletePreset(p)}, "Delete")));
+}
+
+function askDeletePreset(p) {
+  openDialog(h("h2", {}, "Delete the preset “" + p.name + "”?"),
+    h("p", {}, "Only the preset is removed. No BIOS setting changes."),
+    h("div", {class: "actions"}, h("button", {onclick: closeDialog}, "Cancel"),
+      h("button", {class: "danger", onclick: async () => {
+        try { await api("/api/presets/delete", {id: p.id}); presetData = null; closeDialog(); renderMain(); toast("Preset deleted"); }
+        catch (e) { toast(e.message, true); }
+      }}, "Delete preset")));
+}
+
+function askSavePreset() {
+  const values = Object.fromEntries(staged);
+  const name = h("input", {type: "text", id: "preset-name", maxlength: 60, required: true});
+  const desc = h("input", {type: "text", id: "preset-desc", maxlength: 400});
+  const replace = h("input", {type: "checkbox", id: "preset-replace"});
+  const err = h("p", {class: "bad", role: "alert"});
+  const save = async () => {
+    err.textContent = "";
+    try {
+      await api("/api/presets", {name: name.value, description: desc.value, values, replace: replace.checked});
+      presetData = null; closeDialog(); toast("Preset saved. The changes are still staged.");
+      if (section === PRESETS) renderMain();
+    } catch (e) { err.textContent = e.message; }
+  };
+  openDialog(h("h2", {}, "Save as preset"),
+    h("p", {}, "Keeps the " + staged.size + " staged value" + (staged.size === 1 ? "" : "s") + " under a name, to apply again later or after a BIOS reset. Saving writes nothing to the BIOS."),
+    h("ul", {class: "small"}, [...staged].map(([n, v]) => { const s = byName(n); return h("li", {}, s.label + ": ", h("code", {}, display(s, v))); })),
+    h("p", {}, h("label", {for: "preset-name"}, "Name"), h("br"), name),
+    h("p", {}, h("label", {for: "preset-desc"}, "What it is for (optional)"), h("br"), desc),
+    h("p", {}, h("label", {}, replace, " Replace a preset of the same name")),
+    err,
+    h("div", {class: "actions"}, h("button", {onclick: closeDialog}, "Cancel"), h("button", {class: "primary", onclick: save}, "Save preset")));
+  name.focus();
 }
 
 // ---- import and export ---------------------------------------------------------

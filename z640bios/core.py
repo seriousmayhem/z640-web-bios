@@ -162,10 +162,9 @@ def _public(fw, result):
     return r
 
 
-def import_plan(fw, data):
-    """Compare an HPSETUP file with the machine. Writes nothing."""
-    settings = fw.settings()
-    wanted, unknown = hpsetup.to_changes(hpsetup.parse(data), settings)
+def _compare(fw, wanted, unknown):
+    """wanted: [(setting dict, value)]. Sorts them into what would change,
+    what already matches and what cannot be changed. Writes nothing."""
     changes, same, readonly = [], 0, []
     for s, value in wanted:
         if value == s["value"]:
@@ -181,9 +180,25 @@ def import_plan(fw, data):
             why = catalog.risk(s["name"], entry["new"])
             if why:
                 entry["risk"] = why
-            changes.append(entry)
+            if entry["new"] == s["value"]:
+                same += 1
+            else:
+                changes.append(entry)
     return {"changes": changes, "unchanged": same, "unknown": unknown,
             "readonly_differs": readonly}
+
+
+def import_plan(fw, data):
+    """Compare an HPSETUP file with the machine. Writes nothing."""
+    wanted, unknown = hpsetup.to_changes(hpsetup.parse(data), fw.settings())
+    return _compare(fw, wanted, unknown)
+
+
+def values_plan(fw, values, settings=None):
+    """Compare {name: value}, such as a preset, with the machine. Writes nothing."""
+    by_name = {s["name"]: s for s in (settings or fw.settings())}
+    wanted = [(by_name[n], v) for n, v in values.items() if n in by_name]
+    return _compare(fw, wanted, [n for n in values if n not in by_name])
 
 
 def snapshot_diff(fw, state, snap_id):

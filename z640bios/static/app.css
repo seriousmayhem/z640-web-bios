@@ -61,6 +61,15 @@ main p { max-width: 52em; }
 .row label { font-weight: 550; }
 .row.ro label { font-weight: 400; }
 .control { min-width: 0; }
+.name { display: flex; gap: 0.5em; align-items: baseline; }
+button.info { flex: none; width: 1.45em; height: 1.45em; padding: 0; border-radius: 50%; font: italic 600 0.8em/1 Georgia, "Times New Roman", serif; color: var(--accent); background: none; border-color: var(--line); }
+button.info[aria-expanded=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.help { margin-top: 0.4em; padding: 0.5em 0.7em; border-left: 3px solid var(--accent); background: var(--panel2); border-radius: 0 6px 6px 0; font-size: 0.9em; max-width: 34em; }
+.preset { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 0.9rem 1rem 0.3rem; margin: 0 0 1rem; max-width: 62rem; }
+.preset-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem; }
+.preset-head h3 { margin: 0 0.3rem 0 0; }
+.preset p { margin: 0.4rem 0 0.7rem; }
+dialog input[type=text] { width: 100%; max-width: 30em; }
 .note { color: var(--dim); font-size: 0.87em; margin-top: 0.15em; }
 .was { font-size: 0.87em; margin-top: 0.25em; }
 .value, .masked span { word-break: break-word; }

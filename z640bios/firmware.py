@@ -15,7 +15,7 @@ import subprocess
 import threading
 import time
 
-from . import catalog
+from . import catalog, helptext
 
 SYSFS_CLASS = "/sys/class/firmware-attributes"
 ENV_ROOT = "Z640BIOS_SYSFS"
@@ -107,6 +107,7 @@ class Firmware:
                 "readonly": readonly,
                 "sensitive": catalog.is_sensitive(name),
                 "note": catalog.NOTES.get(name),
+                "help": helptext.explain(name),
             }
             if kind == "enumeration":
                 m["possible_values"] = _split(_read(os.path.join(d, "possible_values")))

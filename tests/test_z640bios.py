@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
 import fake  # noqa: E402
-from z640bios import catalog, core, hpsetup  # noqa: E402
+from z640bios import catalog, core, helptext, hpsetup, presets  # noqa: E402
 from z640bios.firmware import PLACEHOLDER_CREDENTIAL, Firmware, ValidationError  # noqa: E402
 from z640bios.server import App, make_server  # noqa: E402
 
@@ -160,6 +160,72 @@ class ApplyTests(Base):
             self.state.load_snapshot("../../etc/passwd")
 
 
+class HelpTests(Base):
+    def test_every_setting_of_the_capture_is_explained(self):
+        missing = [s["name"] for s in self.fw.settings() if not s["help"]]
+        self.assertEqual(missing, [])
+
+    def test_explanations_name_real_settings(self):
+        names = set(self.fw.meta())
+        self.assertEqual([k for k in helptext.HELP if k not in names], [])
+        self.assertEqual([k for k in catalog.NOTES if k not in names], [])
+        self.assertIsNone(helptext.explain("A setting from some other machine"))
+
+
+class PresetTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.store = presets.Presets(self.state.dir)
+
+    def test_builtin_presets_fit_the_capture(self):
+        for p in presets.BUILTIN:
+            plan = core.values_plan(self.fw, p["values"])
+            self.assertEqual(plan["unknown"], [], p["id"])
+            self.assertEqual([c for c in plan["changes"] if c.get("error")], [], p["id"])
+
+    def test_plan_lists_only_what_differs(self):
+        plan = core.values_plan(self.fw, self.store.get("headless")["values"])
+        self.assertEqual([(c["name"], c["new"]) for c in plan["changes"]],
+                         [("Power state after power loss", "Power On")])
+        self.assertEqual(plan["unchanged"], 5)
+        plan = core.values_plan(self.fw, {"Headless Boot": "Disable", "No Such Thing": "1"})
+        self.assertIn("risk", plan["changes"][0])
+        self.assertEqual(plan["unknown"], ["No Such Thing"])
+
+    def test_save_apply_and_delete(self):
+        pid = self.store.save(self.fw, "Quiet  night", {"Fast Boot": "Enable", "BIOS Power-On Hour": 7},
+                              description="test")
+        self.assertEqual(pid, "quiet-night")
+        saved = self.store.get("quiet-night")
+        self.assertEqual(saved["values"], {"Fast Boot": "Enable", "BIOS Power-On Hour": "7"})
+        self.assertFalse(saved["builtin"])
+        self.assertEqual(os.stat(self.store.path).st_mode & 0o777, 0o600)
+        self.assertEqual(self.value("Fast Boot"), "Disable")  # saving writes no setting
+        plan = core.values_plan(self.fw, saved["values"])
+        core.apply(self.fw, self.state, {c["name"]: c["new"] for c in plan["changes"]})
+        self.assertEqual(self.value("Fast Boot"), "Enable")
+        self.assertEqual(core.values_plan(self.fw, saved["values"])["changes"], [])
+        with self.assertRaises(ValidationError):
+            self.store.save(self.fw, "quiet night", {"Fast Boot": "Disable"})
+        self.store.save(self.fw, "quiet night", {"Fast Boot": "Disable"}, replace=True)
+        self.store.delete("quiet-night")
+        self.assertEqual([p["id"] for p in self.store.all()], [p["id"] for p in presets.BUILTIN])
+
+    def test_what_a_preset_may_not_hold(self):
+        for name, values in (("x", {"Fast Boot": "Sideways"}),        # not a valid value
+                             ("x", {"No Such Thing": "1"}),
+                             ("x", {"System BIOS Version": "1"}),     # read-only
+                             ("x", {"Asset Tracking Number": "A1"}),  # identifies the machine
+                             ("x", {}),
+                             ("!!!", {"Fast Boot": "Enable"}),
+                             ("Headless essentials", {"Fast Boot": "Enable"})):
+            with self.assertRaises(ValidationError, msg=(name, values)):
+                self.store.save(self.fw, name, values)
+        with self.assertRaises(ValidationError):
+            self.store.delete("headless")
+        self.assertFalse(os.path.exists(self.store.path))
+
+
 class HpsetupTests(Base):
     def test_export_then_import_changes_nothing(self):
         text = hpsetup.dump(self.fw.settings())
@@ -282,6 +348,25 @@ class ServerTests(Base):
             self.assertEqual(code, 200)
             self.assertIn("default-src 'self'", headers["Content-Security-Policy"])
         self.assertEqual(self.call("/../z640bios/server.py", token=None)[0], 404)
+
+    def test_presets_over_http(self):
+        self.assertEqual(self.call("/api/presets", token=None)[0], 401)
+        code, out, _ = self.call("/api/presets")
+        self.assertEqual(code, 200)
+        headless = next(p for p in out["presets"] if p["id"] == "headless")
+        self.assertEqual(len(headless["plan"]["changes"]), 1)
+        code, out, _ = self.call("/api/presets", {"name": "Mine", "values": {"Fast Boot": "Enable"}})
+        self.assertEqual((code, out["id"]), (200, "mine"))
+        self.assertEqual(self.call("/api/presets", {"name": "Mine", "values": {"Fast Boot": "Enable"}})[0], 400)
+        self.assertEqual(self.call("/api/presets", {"name": "Bad", "values": {"Fast Boot": "No"}})[0], 400)
+        code, raw, headers = self.call("/api/preset-export?id=mine&format=ascii")
+        self.assertEqual(raw, b"Fast Boot\n\tDisable\n\t*Enable\n")
+        self.assertIn("mine.HPSETUP.TXT", headers["Content-Disposition"])
+        self.assertEqual(self.call("/api/preset-export?id=../token")[0], 400)
+        self.assertEqual(self.call("/api/presets/delete", {"id": "headless"})[0], 400)
+        self.assertEqual(self.call("/api/presets/delete", {"id": "mine"})[0], 200)
+        self.assertEqual(self.value("Fast Boot"), "Disable")
+        self.assertTrue(all(s["help"] for s in self.call("/api/state")[1]["settings"]))
 
     def test_reboot_is_off_unless_enabled(self):
         self.assertEqual(self.call("/api/reboot", {"confirm": "reboot"})[0], 403)
