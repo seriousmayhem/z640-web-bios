@@ -4,6 +4,7 @@ import argparse
 import ipaddress
 import json
 import os
+import pwd
 import sys
 
 from . import __version__, catalog, core, hpsetup, presets
@@ -22,20 +23,41 @@ def default_state_dir():
 
 def cmd_serve(args, fw):
     state = core.State(args.state_dir)
-    token_file = args.token_file or os.path.join(args.state_dir, "token")
-    token = load_or_create_token(token_file)
-    loopback = args.listen in ("localhost",) or _is_loopback(args.listen)
+    unix = args.listen.startswith("unix:")
+    if args.behind_proxy and not (unix and args.proxy_user):
+        # A TCP port any local process can reach must never trust these headers.
+        sys.exit("error: --behind-proxy needs --listen unix:PATH and --proxy-user NAME")
+    owner = None
+    if args.proxy_user:
+        try:
+            owner = pwd.getpwnam(args.proxy_user).pw_uid
+        except KeyError:
+            sys.exit(f"error: no such user: {args.proxy_user}")
+    token = token_file = None
+    if not args.behind_proxy:
+        token_file = args.token_file or os.path.join(args.state_dir, "token")
+        token = load_or_create_token(token_file)
+    loopback = unix or args.listen in ("localhost",) or _is_loopback(args.listen)
     if not loopback and not args.tls_cert:
         print("warning: listening beyond localhost without TLS. The access token and any BIOS\n"
               "         password cross the network in clear text. Use this only on a network\n"
               "         that encrypts for you (Tailscale, WireGuard), or pass --tls-cert/--tls-key.",
               file=sys.stderr)
-    app = App(fw, state, token, allow_hosts=args.allow_host, allow_reboot=args.allow_reboot)
-    httpd = make_server(app, args.listen, args.port, args.tls_cert, args.tls_key, quiet=args.quiet)
-    scheme = "https" if args.tls_cert else "http"
-    shown = f"[{args.listen}]" if ":" in args.listen else args.listen
-    print(f"z640bios {__version__}: {scheme}://{shown}:{args.port}/")
-    print(f"access token is in {token_file}")
+    app = App(fw, state, token, allow_hosts=args.allow_host, allow_reboot=args.allow_reboot,
+              proxy_uid=owner if args.behind_proxy else None,
+              secure_cookie=args.secure_cookie, frame_ancestors=args.frame_ancestors)
+    httpd = make_server(app, args.listen, args.port, args.tls_cert, args.tls_key,
+                        quiet=args.quiet, socket_owner=owner)
+    if unix:
+        print(f"z640bios {__version__}: listening on {args.listen}")
+    else:
+        scheme = "https" if args.tls_cert else "http"
+        shown = f"[{args.listen}]" if ":" in args.listen else args.listen
+        print(f"z640bios {__version__}: {scheme}://{shown}:{args.port}/")
+    if args.behind_proxy:
+        print(f"behind a proxy: trusting X-Forwarded-User from user {args.proxy_user} only")
+    else:
+        print(f"access token is in {token_file}")
     if not fw.can_write():
         print("not running as root: settings are shown but cannot be changed", file=sys.stderr)
     try:
@@ -95,7 +117,8 @@ def _apply(fw, args, changes, source):
             password = fh.read().rstrip("\n")
     try:
         out = core.apply(fw, state, changes, setup_password=password,
-                         confirm_risky=args.yes_risky, source=source)
+                         confirm_risky=core.ALL if args.yes_risky else (),
+                         source=source)
     except core.Refused as e:
         print(e, file=sys.stderr)
         for name, why in {**e.problems, **e.risks}.items():
@@ -224,7 +247,8 @@ def main(argv=None):
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("serve", help="run the web interface")
-    s.add_argument("--listen", default="127.0.0.1", help="address to listen on (default: %(default)s)")
+    s.add_argument("--listen", default="127.0.0.1",
+                   help="address to listen on, or unix:PATH for a unix socket (default: %(default)s)")
     s.add_argument("--port", type=int, default=DEFAULT_PORT)
     s.add_argument("--allow-host", action="append", default=[], metavar="NAME",
                    help="extra host name the page may be reached under (repeatable)")
@@ -233,6 +257,16 @@ def main(argv=None):
     s.add_argument("--tls-cert")
     s.add_argument("--tls-key")
     s.add_argument("--quiet", action="store_true", help="do not log requests")
+    s.add_argument("--secure-cookie", action="store_true",
+                   help="mark the session cookie Secure, for when TLS ends in front of this "
+                        "server (tailscale serve, a reverse proxy)")
+    s.add_argument("--behind-proxy", action="store_true",
+                   help="serve a parent site that signs people in: no token, trust "
+                        "X-Forwarded-User from --proxy-user's connections (needs unix:PATH)")
+    s.add_argument("--proxy-user", metavar="NAME",
+                   help="the account the parent site runs as; the socket is handed to it")
+    s.add_argument("--frame-ancestors", choices=["none", "self"],
+                   help="who may frame the page (default: self behind a proxy, else none)")
     s.set_defaults(func=cmd_serve)
 
     s = sub.add_parser("list", help="print every setting")

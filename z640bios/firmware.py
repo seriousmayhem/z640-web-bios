@@ -339,4 +339,5 @@ def _strerror(e):
         errno.EIO: "the firmware call failed (I/O error)",
         errno.EBUSY: "the firmware is busy",
     }
-    return names.get(getattr(e, "errno", None), str(e))
+    # Not str(e): that carries the file name, and this text reaches the browser.
+    return names.get(getattr(e, "errno", None), getattr(e, "strerror", None) or "the write failed")

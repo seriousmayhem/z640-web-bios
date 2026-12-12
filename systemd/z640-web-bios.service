@@ -9,7 +9,8 @@ ConditionPathExists=/sys/class/firmware-attributes/hp-bioscfg/attributes
 Type=simple
 WorkingDirectory=/opt/z640-web-bios
 # Listens on localhost only. Reach it with: ssh -L 8640:127.0.0.1:8640 host
-# Add --allow-reboot to offer a reboot button, --listen ADDRESS to expose it.
+# Add --allow-reboot to offer a reboot button, --listen ADDRESS to expose it,
+# --secure-cookie when TLS ends in front of it (tailscale serve).
 ExecStart=/usr/bin/python3 -m z640bios serve --listen 127.0.0.1 --port 8640
 Restart=on-failure
 RestartSec=5
@@ -24,6 +25,9 @@ PrivateTmp=true
 PrivateDevices=true
 NoNewPrivileges=true
 ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
 ProtectControlGroups=true
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 RestrictNamespaces=true
@@ -31,6 +35,8 @@ LockPersonality=true
 MemoryDenyWriteExecute=true
 RestrictRealtime=true
 SystemCallArchitectures=native
+RestrictSUIDSGID=true
+UMask=0077
 
 [Install]
 WantedBy=multi-user.target

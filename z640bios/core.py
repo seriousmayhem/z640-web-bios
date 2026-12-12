@@ -9,15 +9,19 @@ from . import catalog, hpsetup
 from .firmware import ValidationError
 
 KEEP_SNAPSHOTS = 200
+KEEP_HISTORY = 5000   # entries kept when the history is trimmed
+TRIM_HISTORY = 6000   # lines at which it is trimmed, so trimming is rare
+ALL = object()        # confirm_risky value for the command line's --yes-risky
 
 
 class Refused(Exception):
     """The batch was not applied. Nothing was written."""
 
-    def __init__(self, message, problems=None, risks=None):
+    def __init__(self, message, problems=None, risks=None, critical=None):
         super().__init__(message)
         self.problems = problems or {}
         self.risks = risks or {}
+        self.critical = critical or []
 
 
 class State:
@@ -28,6 +32,7 @@ class State:
         self.dir = directory
         self.snap_dir = os.path.join(directory, "snapshots")
         self.journal = os.path.join(directory, "history.jsonl")
+        self._lock = threading.Lock()
         os.makedirs(self.snap_dir, mode=0o700, exist_ok=True)
         try:
             os.chmod(directory, 0o700)
@@ -75,9 +80,24 @@ class State:
 
     def record(self, entry):
         entry = dict(entry, time=time.time())
-        fd = os.open(self.journal, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-        with os.fdopen(fd, "a") as fh:
-            fh.write(json.dumps(entry) + "\n")
+        with self._lock:
+            fd = os.open(self.journal, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+            with os.fdopen(fd, "a") as fh:
+                fh.write(json.dumps(entry) + "\n")
+            self._trim()
+
+    def _trim(self):
+        """Keep the history bounded. Writes are rare (a person changing BIOS
+        settings), so counting lines each time costs nothing that matters."""
+        with open(self.journal, "rb") as fh:
+            lines = fh.readlines()
+        if len(lines) <= TRIM_HISTORY:
+            return
+        tmp = self.journal + ".tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as fh:
+            fh.writelines(lines[-KEEP_HISTORY:])
+        os.replace(tmp, self.journal)
 
     def history(self, limit=200):
         try:
@@ -125,16 +145,27 @@ def check(fw, changes):
     return plan, problems, risks
 
 
-def apply(fw, state, changes, setup_password=None, confirm_risky=False, source="web"):
+def critical(plan):
+    """Names in a plan whose change is of the critical level."""
+    return [n for n, v in plan if catalog.risk_level(n, v) == catalog.CRITICAL]
+
+
+def apply(fw, state, changes, setup_password=None, confirm_risky=(), source="web", actor=None):
     """Apply {name: value}. All-or-nothing on validation: if any value is
-    invalid, or a risky change is not confirmed, nothing is written."""
+    invalid, or a risky change is not confirmed, nothing is written.
+
+    confirm_risky names the settings whose warnings the person saw. The risks
+    are worked out again here, so a warning that was never shown (the machine
+    changed, or the batch did) is never taken as read. ALL confirms every one."""
     with _apply_lock:
         plan, problems, risks = check(fw, changes)
         if problems:
             raise Refused("Some values are not valid. Nothing was written.", problems=problems)
-        if risks and not confirm_risky:
+        confirmed = set() if confirm_risky is ALL else set(confirm_risky or ())
+        if confirm_risky is not ALL and any(n not in confirmed for n in risks):
             raise Refused("These changes can lock you out of a headless machine and "
-                          "need explicit confirmation. Nothing was written.", risks=risks)
+                          "need explicit confirmation. Nothing was written.", risks=risks,
+                          critical=critical(plan))
         if not plan:
             return {"results": [], "snapshot": None, "pending_reboot": fw.pending_reboot()}
         if not fw.can_write():
@@ -148,7 +179,10 @@ def apply(fw, state, changes, setup_password=None, confirm_risky=False, source="
             r = fw.write(name, value)
             results.append(r)
             if state:
-                state.record({"source": source, "snapshot": snap, **_public(fw, r)})
+                entry = {"source": source, "snapshot": snap, **_public(fw, r)}
+                if actor:
+                    entry["actor"] = actor
+                state.record(entry)
         return {"results": results, "snapshot": snap, "pending_reboot": fw.pending_reboot()}
 
 

@@ -4,15 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BIOS setup</title>
-<link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/app.css">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
+<div id="loading" class="center" role="status"><p>Reading the settings…</p></div>
+
+<div id="fail" class="center" hidden>
+  <div class="card">
+    <h1>The settings could not be read</h1>
+    <p id="fail-msg" role="alert"></p>
+    <p id="fail-hint" class="dim small"></p>
+    <div class="buttons"><button id="retry" class="primary" type="button">Retry</button></div>
+  </div>
+</div>
+
 <div id="login" class="login" hidden>
   <form id="login-form" class="card">
     <h1>BIOS setup</h1>
     <p>Enter the access token. On the machine, <code>sudo python3 -m z640bios token</code> prints it.</p>
-    <input id="login-token" type="password" autocomplete="current-password" placeholder="Access token" required autofocus>
+    <input id="login-token" type="password" autocomplete="current-password" placeholder="Access token" aria-label="Access token" required autofocus>
     <button class="primary" type="submit">Sign in</button>
     <p id="login-error" class="bad" role="alert"></p>
   </form>
@@ -23,14 +34,16 @@
     <div class="ident">
       <strong id="m-product">&nbsp;</strong>
       <span id="m-detail" class="dim"></span>
+      <span id="who" class="dim small" hidden></span>
     </div>
     <div id="badges" class="badges"></div>
     <div class="tools">
-      <input id="search" type="search" placeholder="Search settings" aria-label="Search settings">
-      <button id="refresh" title="Read every setting again">Refresh</button>
-      <button id="logout">Sign out</button>
+      <input id="search" type="search" placeholder="Search settings  ( / )" aria-label="Search settings" aria-keyshortcuts="/">
+      <button id="refresh" type="button" title="Read every setting again">Refresh</button>
+      <button id="logout" type="button">Sign out</button>
     </div>
   </header>
+  <p id="banner" class="banner" hidden></p>
   <div class="layout">
     <nav id="nav" aria-label="Sections"></nav>
     <main id="main" tabindex="-1"></main>
@@ -38,14 +51,15 @@
   <footer id="stagebar" hidden>
     <span id="stage-count"></span>
     <span class="spacer"></span>
-    <button id="save-preset" title="Keep these values as a preset you can apply again">Save as preset…</button>
-    <button id="discard">Discard</button>
-    <button id="review" class="primary">Review and apply</button>
+    <button id="save-preset" type="button" title="Keep these values as a preset you can apply again">Save as preset…</button>
+    <button id="discard" type="button">Discard</button>
+    <button id="review" type="button" class="primary">Review and apply</button>
   </footer>
 </div>
 
-<dialog id="dlg"><div id="dlg-body"></div></dialog>
-<div id="toast" role="status" hidden></div>
-<script src="/app.js"></script>
+<dialog id="dlg" aria-labelledby="dlg-title"><div id="dlg-body"></div></dialog>
+<div id="toast" class="toast" role="status"></div>
+<div id="toast-bad" class="toast bad" role="alert"></div>
+<script src="app.js"></script>
 </body>
 </html>
