@@ -208,6 +208,33 @@ class RiskTests(Base):
             self.assertEqual(catalog.risk(name, value) is None, level is None, (name, value))
 
 
+class FixturePrivacyTests(unittest.TestCase):
+    """This repository is public. A fresh capture of a real machine must not
+    bring its serial number, UUID, MAC addresses or licence markers along."""
+
+    def test_the_capture_holds_no_value_that_identifies_one_machine(self):
+        fixtures = os.path.join(HERE, "fixtures")
+        for fname in os.listdir(fixtures):
+            if not fname.endswith(".json"):
+                continue
+            leaks = []
+
+            def walk(o):
+                if isinstance(o, dict):
+                    name = o.get("name")
+                    if isinstance(name, str) and catalog.is_sensitive(name) and o.get("value") not in ("", None):
+                        leaks.append(name)
+                    for v in o.values():
+                        walk(v)
+                elif isinstance(o, list):
+                    for v in o:
+                        walk(v)
+
+            with open(os.path.join(fixtures, fname)) as f:
+                walk(json.load(f))
+            self.assertEqual(leaks, [], fname + ": blank these values before committing")
+
+
 class HelpTests(Base):
     def test_every_setting_of_the_capture_is_explained(self):
         missing = [s["name"] for s in self.fw.settings() if not s["help"]]
