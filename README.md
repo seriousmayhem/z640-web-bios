@@ -63,7 +63,7 @@ sudo systemctl enable --now z640-web-bios
 cd /opt/z640-web-bios && sudo python3 -m z640bios token      # prints the access token
 ```
 
-Edit `ExecStart` in the unit to change the address or add `--allow-reboot`.
+Edit `ExecStart` in the unit to change the address or add `--allow-reboot`. To serve it inside another site instead, use `systemd/z640-web-bios-proxy.service` ([Embedding](docs/embedding.md)).
 
 ## Explanations
 
@@ -104,22 +104,29 @@ The built-in presets are written for BIOS M60 v02.62. On other firmware, names o
 | Tailscale or WireGuard address | `serve --listen 100.x.y.z` | The VPN encrypts. Only VPN peers can connect. |
 | Tailscale Serve | `tailscale serve --bg 8640`, plus `serve --allow-host name.tailnet.ts.net` | HTTPS inside the tailnet. |
 | LAN with TLS | `serve --listen 0.0.0.0 --tls-cert cert.pem --tls-key key.pem` | Bring your own certificate. |
+| Inside another site | `serve --listen unix:/run/z640-web-bios/web.sock --behind-proxy --proxy-user NAME` | The site signs people in and proxies to the socket. See [Embedding](docs/embedding.md). |
+
+When TLS ends in front of the server (Tailscale Serve, a reverse proxy) add `--secure-cookie`, so the browser sends the session cookie over HTTPS only.
 
 Do not put this on the open internet. Listening beyond localhost without TLS sends the token, and any BIOS password you type, in clear text; the server warns when you start it that way.
 
 ## Security model
 
-The server runs as root, because writing BIOS settings needs root. It is about 400 lines of standard-library Python and has no dependencies to audit.
+The server runs as root, because writing BIOS settings needs root. It is standard-library Python and has no dependencies to audit.
 
-- **Access token.** Every request needs it, either as `Authorization: Bearer` or through a session cookie started with it (HttpOnly, SameSite=Strict, 12 hours). The token is 256 random bits in a root-only file. Repeated wrong tries lock sign-in for five minutes.
+- **Access token.** Every request needs it, either as `Authorization: Bearer` or through a session cookie started with it (HttpOnly, SameSite=Strict, 12 hours; Secure over TLS or with `--secure-cookie`). The token is 256 random bits in a root-only file; a token file others can read is set back to 0600 at start. Ten wrong tries lock sign-in for five minutes.
+- **Or a parent site.** With `--behind-proxy` there is no token: the server listens on a unix socket only the parent's account may open and takes the person's name from `X-Forwarded-User`. See [Embedding](docs/embedding.md).
 - **Localhost by default.** You choose to expose it further.
 - **Host check.** Requests whose `Host` header is a name other than this machine's are refused, which blocks DNS rebinding from a browser on your network. Add names with `--allow-host`.
 - **No cross-site writes.** Changes must be JSON with a custom header and a matching `Origin`. A form on another site cannot produce that.
+- **Risky changes are confirmed by name.** The page sends the names whose warnings it showed; the server works the warnings out again and writes nothing unless each one is in the list.
+- **No request smuggling.** An answer given before a request's body was read closes the connection, `Transfer-Encoding` is refused and `POST` needs `Content-Length`, so a body is never taken for a second request.
+- **Not framed.** Standalone, no other page may frame it; behind a proxy, only the parent's own origin (`--frame-ancestors` overrides).
 - **No inline script.** The page is served with `Content-Security-Policy: default-src 'self'`.
 - **BIOS Setup Password.** If you enter one it goes to the kernel driver and nowhere else. It is not stored or logged. The driver keeps it in kernel memory until reboot.
-- **Local files.** Snapshots and history live in `/var/lib/z640-web-bios` (mode 0700). Snapshots contain the serial number and similar. History entries hide the values of identity fields.
+- **Local files.** Snapshots and history live in `/var/lib/z640-web-bios` (mode 0700). Snapshots contain the serial number and similar. History entries hide the values of identity fields; the history keeps its newest 5000 entries. Errors about the server's own files are logged, not shown with their paths.
 
-What it does not protect against: anyone who already has root on the machine, and anyone who has the token.
+What it does not protect against: anyone who already has root on the machine, and anyone who has the token (or, behind a proxy, the parent site's account).
 
 ## Command line
 
@@ -133,7 +140,7 @@ sudo python3 -m z640bios import HPSETUP.TXT              # compare only
 sudo python3 -m z640bios import HPSETUP.TXT --apply
 ```
 
-`set` and `import --apply` refuse risky changes unless you add `--yes-risky`. Use `get -v` to see what a setting means and the values it accepts; names and values are the firmware's own and are case-sensitive.
+`set` and `import --apply` refuse risky changes unless you add `--yes-risky`, which confirms all of them. Use `get -v` to see what a setting means and the values it accepts; names and values are the firmware's own and are case-sensitive.
 
 ## How it works, and what we learned on a real Z640
 

@@ -1,6 +1,10 @@
+import contextlib
 import errno
+import http.client
+import io
 import json
 import os
+import socket
 import sys
 import tempfile
 import threading
@@ -15,7 +19,7 @@ sys.path.insert(0, HERE)
 import fake  # noqa: E402
 from z640bios import catalog, core, helptext, hpsetup, presets  # noqa: E402
 from z640bios.firmware import PLACEHOLDER_CREDENTIAL, Firmware, ValidationError  # noqa: E402
-from z640bios.server import App, make_server  # noqa: E402
+from z640bios.server import App, load_or_create_token, make_server  # noqa: E402
 
 
 class Base(unittest.TestCase):
@@ -128,7 +132,10 @@ class ApplyTests(Base):
         self.assertIn("Headless Boot", cm.exception.risks)
         self.assertEqual(self.value("Headless Boot"), "Enable")
         self.assertEqual(self.value("Fast Boot"), "Disable")
-        out = core.apply(self.fw, self.state, {"Headless Boot": "Disable"}, confirm_risky=True)
+        with self.assertRaises(core.Refused):  # confirming another setting is not enough
+            core.apply(self.fw, self.state, {"Headless Boot": "Disable"}, confirm_risky=["Fast Boot"])
+        out = core.apply(self.fw, self.state, {"Headless Boot": "Disable"},
+                         confirm_risky=["Headless Boot"])
         self.assertTrue(out["results"][0]["ok"])
         self.assertEqual(self.value("Headless Boot"), "Disable")
 
@@ -158,6 +165,47 @@ class ApplyTests(Base):
     def test_snapshot_id_cannot_leave_the_directory(self):
         with self.assertRaises(ValidationError):
             self.state.load_snapshot("../../etc/passwd")
+
+    def test_history_is_trimmed_to_the_newest_entries(self):
+        with open(self.state.journal, "w") as fh:
+            for i in range(core.TRIM_HISTORY):
+                fh.write(json.dumps({"name": f"old {i}", "ok": True}) + "\n")
+        self.state.record({"name": "newest", "ok": True})  # line 6001: trims
+        with open(self.state.journal) as fh:
+            lines = fh.readlines()
+        self.assertEqual(len(lines), core.KEEP_HISTORY)
+        self.assertEqual(json.loads(lines[-1])["name"], "newest")
+        self.assertEqual(json.loads(lines[0])["name"], f"old {core.TRIM_HISTORY - core.KEEP_HISTORY + 1}")
+        self.assertEqual(os.stat(self.state.journal).st_mode & 0o777, 0o600)
+        self.assertFalse(os.path.exists(self.state.journal + ".tmp"))
+
+
+class RiskTests(Base):
+    def test_builtin_presets_carry_no_critical_risk(self):
+        for p in presets.BUILTIN:
+            for name, value in p["values"].items():
+                self.assertNotEqual(catalog.risk_level(name, value), catalog.CRITICAL, (p["id"], name))
+
+    def test_levels(self):
+        for name, value, level in [
+                ("Headless Boot", "Disable", catalog.CRITICAL),
+                ("Headless Boot", "Enable", None),
+                ("Cover Lock", "Lock", catalog.CRITICAL),
+                ("Configure Option ROM Launch Policy", "All Legacy", catalog.CRITICAL),
+                ("TPM Clear", "Clear", catalog.CRITICAL),
+                ("Slot 2 - PCI Express x16", "Disable", catalog.CRITICAL),
+                ("Network Controller (AMT)", "Disable", catalog.CRITICAL),
+                ("S5 Wake On LAN", "Disable", catalog.CAUTION),
+                ("Power state after power loss", "Previous State", catalog.CAUTION),
+                ("Power state after power loss", "Power On", None),
+                ("Cover Removal Sensor", "Notify User", catalog.CAUTION),
+                ("Cover Removal Sensor", "Disable", None),
+                ("MMIO Assignment Mode", "32 Bit", catalog.CAUTION),
+                ("MMIO Assignment Mode", "64 Bit", None),
+                ("Remote HP PC Hardware Diagnostics Execute On Next Boot", "Enable", catalog.CAUTION),
+                ("Fast Boot", "Enable", None)]:
+            self.assertEqual(catalog.risk_level(name, value), level, (name, value))
+            self.assertEqual(catalog.risk(name, value) is None, level is None, (name, value))
 
 
 class HelpTests(Base):
@@ -325,9 +373,16 @@ class ServerTests(Base):
         self.assertEqual(code, 200)
         self.assertEqual(len(state["settings"]), 216)
         self.assertFalse(state["has_vga"])
+        self.assertTrue(state["settings"][0].keys() >= {"risky"})
+        by = {s["name"]: s for s in state["settings"]}
+        self.assertTrue(by["Headless Boot"]["risky"])
+        self.assertFalse(by["Fast Boot"]["risky"])
+        self.assertFalse(by["System BIOS Version"]["risky"])
+        self.assertEqual((state["embedded"], state["actor"]), (False, None))
         code, out, _ = self.call("/api/apply", {"changes": {"Headless Boot": "Disable"}})
         self.assertEqual(code, 409)
         self.assertIn("Headless Boot", out["risks"])
+        self.assertEqual(out["critical"], ["Headless Boot"])
         code, out, _ = self.call("/api/apply", {"changes": {"Fast Boot": "Enable"}})
         self.assertEqual(code, 200)
         self.assertTrue(out["results"][0]["ok"])
@@ -335,7 +390,132 @@ class ServerTests(Base):
         code, hist, _ = self.call("/api/history")
         self.assertEqual(hist["history"][0]["name"], "Fast Boot")
         self.assertEqual(len(hist["snapshots"]), 1)
-        self.assertEqual(self.call("/api/state")[1]["changed_since_boot"], ["Fast Boot"])
+        state = self.call("/api/state")[1]
+        self.assertEqual(state["changed_since_boot"], ["Fast Boot"])
+        self.assertEqual([(p["name"], p["old"], p["new"], p["source"]) for p in state["pending"]],
+                         [("Fast Boot", "Disable", "Enable", "web 127.0.0.1")])
+
+    def test_confirmation_is_bound_to_the_names_shown(self):
+        changes = {"Headless Boot": "Disable", "Cover Lock": "Lock", "Fast Boot": "Enable"}
+        code, chk, _ = self.call("/api/check", {"changes": changes})
+        self.assertEqual(code, 200)
+        self.assertEqual(set(chk["risks"]), {"Headless Boot", "Cover Lock"})
+        self.assertEqual(set(chk["critical"]), {"Headless Boot", "Cover Lock"})
+        for confirm in (True, "Headless Boot", [True]):
+            self.assertEqual(self.call("/api/apply", {"changes": changes, "confirm_risky": confirm})[0], 400)
+        code, out, _ = self.call("/api/apply", {"changes": changes, "confirm_risky": ["Headless Boot"]})
+        self.assertEqual(code, 409)
+        self.assertEqual(set(out["risks"]), {"Headless Boot", "Cover Lock"})
+        self.assertIn("critical", out)
+        for name in changes:
+            self.assertNotEqual(self.value(name), changes[name], "nothing may be written")
+        code, out, _ = self.call("/api/apply", {"changes": changes, "confirm_risky": list(chk["risks"])})
+        self.assertEqual(code, 200)
+        self.assertEqual(self.value("Cover Lock"), "Lock")
+
+    def test_unexpected_file_errors_do_not_name_paths(self):
+        def broken(limit=200):
+            raise PermissionError(13, "Permission denied", "/var/lib/z640-web-bios/history.jsonl")
+        self.state.history = broken
+        with contextlib.redirect_stderr(io.StringIO()) as log:
+            code, out, _ = self.call("/api/history")
+        self.assertIn("/var/lib", log.getvalue())
+        self.assertEqual(code, 500)
+        self.assertNotIn("/var/lib", out["error"])
+
+    def test_session_reports_the_mode(self):
+        self.assertEqual(self.call("/api/session", token=None)[1],
+                         {"authenticated": False, "embedded": False, "actor": None})
+        self.assertTrue(self.call("/api/session")[1]["authenticated"])
+
+    def test_standalone_refuses_framing(self):
+        _, _, headers = self.call("/", token=None)
+        self.assertEqual(headers["X-Frame-Options"], "DENY")
+        self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
+
+    def test_cookie_is_secure_only_when_asked(self):
+        _, _, headers = self.call("/api/login", {"token": self.TOKEN}, token=None)
+        self.assertNotIn("Secure", headers["Set-Cookie"])
+        self.app.secure_cookie = True
+        _, _, headers = self.call("/api/login", {"token": self.TOKEN}, token=None)
+        self.assertIn("; Secure", headers["Set-Cookie"])
+
+    def test_parallel_wrong_tokens_cannot_pass_the_limit(self):
+        threads = [threading.Thread(target=self.app.login, args=("wrong" * 8,)) for _ in range(30)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        self.assertEqual(len(self.app.failed_logins), 10)
+        self.assertEqual(self.app.login(self.TOKEN)[1], "Too many failed attempts. Wait five minutes.")
+
+    # ---- a body must never be read as a second request ----------------------
+
+    def raw(self, data):
+        """Send bytes on one connection; return everything the server sends
+        back until it closes the connection."""
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as s:
+            s.sendall(data)
+            chunks = []
+            while True:
+                try:
+                    b = s.recv(65536)
+                except socket.timeout:
+                    chunks.append(b"<still open>")
+                    break
+                if not b:
+                    break
+                chunks.append(b)
+        return b"".join(chunks)
+
+    def smuggled(self):
+        inner = (f"POST /api/apply HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {self.TOKEN}\r\n"
+                 "X-Z640-Bios: 1\r\nContent-Type: application/json\r\n")
+        body = json.dumps({"changes": {"Fast Boot": "Enable"}})
+        return (inner + f"Content-Length: {len(body)}\r\n\r\n" + body).encode()
+
+    def test_unread_body_closes_the_connection(self):
+        inner = self.smuggled()
+        for head in (b"POST /api/apply HTTP/1.1\r\nHost: 127.0.0.1\r\n",        # 401
+                     b"POST /api/apply HTTP/1.1\r\nHost: evil.example\r\n",     # 403
+                     b"GET /api/state HTTP/1.1\r\nHost: 127.0.0.1\r\n",         # GET with a body
+                     b"POST /nothing HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer "
+                     + self.TOKEN.encode() + b"\r\n"):                          # 400, no X-Z640-Bios
+            out = self.raw(head + b"Content-Length: %d\r\n\r\n" % len(inner) + inner)
+            self.assertEqual(out.count(b"HTTP/1.1 "), 1, out)
+            self.assertIn(b"Connection: close", out)
+        self.assertEqual(self.value("Fast Boot"), "Disable")
+
+    def test_transfer_encoding_and_missing_length_are_refused(self):
+        inner = self.smuggled()
+        chunked = b"%x\r\n%s\r\n0\r\n\r\n" % (len(inner), inner)
+        out = self.raw(b"POST /api/apply HTTP/1.1\r\nHost: 127.0.0.1\r\nTransfer-Encoding: chunked\r\n\r\n"
+                       + chunked)
+        self.assertTrue(out.startswith(b"HTTP/1.1 400 "), out)
+        self.assertEqual(out.count(b"HTTP/1.1 "), 1, out)
+        out = self.raw(b"POST /api/apply HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n" + inner)
+        self.assertTrue(out.startswith(b"HTTP/1.1 411 "), out)
+        self.assertEqual(out.count(b"HTTP/1.1 "), 1, out)
+        out = self.raw(b"POST /api/apply HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 2\r\n"
+                       b"Content-Length: 0\r\n\r\n{}" + inner)
+        self.assertTrue(out.startswith(b"HTTP/1.1 400 "), out)
+        self.assertEqual(out.count(b"HTTP/1.1 "), 1, out)
+        self.assertEqual(self.value("Fast Boot"), "Disable")
+
+    def test_read_body_keeps_the_connection(self):
+        """The fix closes only when it must: a request whose body was read
+        leaves the connection open for the next one."""
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        h = {"X-Z640-Bios": "1", "Content-Type": "application/json",
+             "Authorization": "Bearer " + self.TOKEN}
+        for _ in range(2):
+            conn.request("POST", "/api/check", body=json.dumps({"changes": {"Fast Boot": "Enable"}}),
+                         headers=h)
+            res = conn.getresponse()
+            res.read()
+            self.assertEqual(res.status, 200)
+            self.assertNotEqual(res.getheader("Connection"), "close")
+        conn.close()
 
     def test_export_download_and_static_files(self):
         code, raw, headers = self.call("/api/export?format=ascii&redact=1")
@@ -370,6 +550,152 @@ class ServerTests(Base):
 
     def test_reboot_is_off_unless_enabled(self):
         self.assertEqual(self.call("/api/reboot", {"confirm": "reboot"})[0], 403)
+
+    def test_token_file_is_tightened(self):
+        path = os.path.join(self.tmp.name, "token")
+        with open(path, "w") as fh:
+            fh.write(self.TOKEN + "\n")
+        os.chmod(path, 0o644)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(load_or_create_token(path), self.TOKEN)
+        self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+
+
+class _UnixConnection(http.client.HTTPConnection):
+    def __init__(self, path):
+        super().__init__("localhost", timeout=10)
+        self.path = path
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(10)
+        self.sock.connect(self.path)
+
+
+class ProxyTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.sock = os.path.join(self.tmp.name, "web.sock")
+        self.start(os.getuid())
+
+    def start(self, uid, **kw):
+        if getattr(self, "httpd", None):
+            self.stop()
+        self.app = App(self.fw, self.state, proxy_uid=uid, cache_seconds=0, **kw)
+        self.httpd = make_server(self.app, "unix:" + self.sock, quiet=True)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def stop(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.httpd = None
+
+    def tearDown(self):
+        if self.httpd:
+            self.stop()
+        super().tearDown()
+
+    def call(self, path, body=None, user="alice", headers=None):
+        h = {"Host": "site.example"}
+        if body is not None:
+            h.update({"X-Z640-Bios": "1", "Content-Type": "application/json"})
+        if user:
+            h["X-Forwarded-User"] = user
+        h.update(headers or {})
+        h = {k: v for k, v in h.items() if v is not None}
+        conn = _UnixConnection(self.sock)
+        try:
+            conn.request("GET" if body is None else "POST", path, headers=h,
+                         body=None if body is None else json.dumps(body))
+            res = conn.getresponse()
+            raw = res.read()
+            ctype = res.getheader("Content-Type", "")
+            return res.status, (json.loads(raw) if "json" in ctype else raw), res
+        finally:
+            conn.close()
+
+    def test_socket_is_private(self):
+        self.assertEqual(os.stat(self.sock).st_mode & 0o777, 0o600)
+
+    def test_actor_reaches_state_session_and_history(self):
+        self.assertEqual(self.call("/api/session")[1],
+                         {"authenticated": True, "embedded": True, "actor": "alice"})
+        state = self.call("/api/state")[1]
+        self.assertEqual((state["embedded"], state["actor"]), (True, "alice"))
+        code, out, _ = self.call("/api/apply", {"changes": {"Fast Boot": "Enable"}})
+        self.assertEqual(code, 200, out)
+        entry = self.state.history()[0]
+        self.assertEqual((entry["actor"], entry["source"]), ("alice", "web alice"))
+        self.assertEqual(self.call("/api/state")[1]["pending"][0]["source"], "web alice")
+
+    def test_forwarded_user_is_required(self):
+        for user in (None, "", "x" * 129, "bob\x01"):
+            code, _, _ = self.call("/api/state", user=user)
+            self.assertEqual(code, 401, repr(user))
+        self.assertEqual(self.call("/", user=None)[0], 401)
+        self.assertEqual(self.call("/api/apply", {"changes": {"Fast Boot": "Enable"}}, user=None)[0], 401)
+        self.assertEqual(self.value("Fast Boot"), "Disable")
+
+    def test_wrong_peer_is_refused(self):
+        self.start(os.getuid() + 1)
+        code, _, res = self.call("/api/state")
+        self.assertEqual(code, 403)
+        self.assertEqual(res.getheader("Connection"), "close")
+        self.assertEqual(self.call("/api/apply", {"changes": {"Fast Boot": "Enable"}})[0], 403)
+        self.assertEqual(self.value("Fast Boot"), "Disable")
+
+    def test_no_login_and_no_host_list(self):
+        self.assertEqual(self.call("/api/login", {"token": "x" * 40})[0], 404)
+        self.assertEqual(self.call("/api/logout", {})[0], 404)
+        self.assertEqual(self.call("/api/state", headers={"Host": "anything.example"})[0], 200)
+
+    def test_origin_is_checked_against_the_forwarded_host(self):
+        change = {"changes": {"Fast Boot": "Enable"}}
+        fwd = {"X-Forwarded-Host": "site.example:8443"}
+        self.assertEqual(self.call("/api/check", change, headers=dict(fwd, Origin="https://evil.example"))[0], 400)
+        self.assertEqual(self.call("/api/check", change, headers=dict(fwd, Origin="https://site.example"))[0], 400)
+        self.assertEqual(self.call("/api/check", change, headers=dict(fwd, Origin="https://site.example:8443"))[0], 200)
+        self.assertEqual(self.call("/api/check", change, headers={"Origin": "https://site.example"})[0], 200)
+        self.assertEqual(self.call("/api/check", change, headers={"X-Z640-Bios": None})[0], 400)
+
+    def test_frame_headers_follow_the_mode(self):
+        _, _, res = self.call("/")
+        self.assertEqual(res.getheader("X-Frame-Options"), "SAMEORIGIN")
+        self.assertIn("frame-ancestors 'self'", res.getheader("Content-Security-Policy"))
+        self.start(os.getuid(), frame_ancestors="none")
+        _, _, res = self.call("/")
+        self.assertEqual(res.getheader("X-Frame-Options"), "DENY")
+        self.assertIn("frame-ancestors 'none'", res.getheader("Content-Security-Policy"))
+
+    def test_stale_socket_is_replaced_but_other_files_are_not(self):
+        self.stop()  # leaves the socket file behind
+        self.start(os.getuid())
+        self.assertEqual(self.call("/api/session")[0], 200)
+        self.stop()
+        os.unlink(self.sock)
+        with open(self.sock, "w") as fh:
+            fh.write("not a socket")
+        with self.assertRaises(OSError):
+            self.start(os.getuid())
+
+
+class ServeCommandTests(unittest.TestCase):
+    def run_main(self, *args):
+        from z640bios.__main__ import main
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(SystemExit) as cm:
+                main(["--sysfs", fake.build(os.path.join(d, "bios")), "--state-dir",
+                      os.path.join(d, "state"), "serve", *args])
+            self.assertFalse(os.path.exists(os.path.join(d, "state", "token")))
+        return str(cm.exception.code)
+
+    def test_behind_proxy_needs_a_socket_and_a_user(self):
+        import pwd
+        me = pwd.getpwuid(os.getuid()).pw_name
+        self.assertIn("--behind-proxy needs", self.run_main("--behind-proxy", "--proxy-user", me))
+        self.assertIn("--behind-proxy needs", self.run_main("--behind-proxy", "--listen", "unix:/nonexistent/x"))
+        self.assertIn("--behind-proxy needs", self.run_main("--behind-proxy", "--listen", "127.0.0.1",
+                                                            "--proxy-user", me))
 
 
 if __name__ == "__main__":

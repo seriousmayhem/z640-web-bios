@@ -1,0 +1,43 @@
+[Unit]
+Description=Web-based BIOS setup for a headless HP Z640, behind a parent site
+Documentation=https://github.com/seriousmayhem/z640-web-bios
+ConditionPathExists=/sys/class/firmware-attributes/hp-bioscfg/attributes
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/z640-web-bios
+# Serves a parent site that signs people in (docs/embedding.md). Listens on a
+# unix socket that only the parent's account may open; no network at all.
+# Change "delta" to the account your site runs as.
+ExecStart=/usr/bin/python3 -m z640bios serve --listen unix:/run/z640-web-bios/web.sock --behind-proxy --proxy-user delta
+Restart=on-failure
+RestartSec=5
+
+# Runs as root because writing BIOS settings needs root. Everything else is
+# shut off. Do not add ProtectKernelTunables: it makes /sys read-only.
+StateDirectory=z640-web-bios
+StateDirectoryMode=0700
+RuntimeDirectory=z640-web-bios
+RuntimeDirectoryMode=0755
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+RestrictSUIDSGID=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

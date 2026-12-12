@@ -37,7 +37,7 @@ async function api(path, body) {
   const res = await fetch(path, Object.assign({credentials: "same-origin"}, opt));
   let data = {};
   try { data = await res.json(); } catch (e) { /* not JSON */ }
-  if (res.status === 401 && path !== "/api/login") { showLogin(); throw new Error("Signed out"); }
+  if (res.status === 401 && path !== "api/login") { showLogin(); throw new Error("Signed out"); }
   if (!res.ok) { const err = new Error(data.error || ("HTTP " + res.status)); err.data = data; throw err; }
   return data;
 }
@@ -60,21 +60,21 @@ $("login-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   $("login-error").textContent = "";
   try {
-    await api("/api/login", {token: $("login-token").value.trim()});
+    await api("api/login", {token: $("login-token").value.trim()});
     $("login-token").value = "";
     $("login").hidden = true;
     await load();
   } catch (e) { $("login-error").textContent = e.message; }
 });
 
-$("logout").addEventListener("click", async () => { try { await api("/api/logout", {}); } catch (e) {} showLogin(); });
+$("logout").addEventListener("click", async () => { try { await api("api/logout", {}); } catch (e) {} showLogin(); });
 
 // ---- loading and layout ----------------------------------------------------
 
 async function load(fresh) {
   $("refresh").disabled = true;
   try {
-    view = await api("/api/state" + (fresh ? "?fresh=1" : ""));
+    view = await api("api/state" + (fresh ? "?fresh=1" : ""));
   } finally { $("refresh").disabled = false; }
   for (const [name, value] of [...staged]) {
     const s = byName(name);
@@ -269,7 +269,7 @@ function changeTable(rows) {
 
 async function review() {
   let chk;
-  try { chk = await api("/api/check", {changes: Object.fromEntries(staged)}); }
+  try { chk = await api("api/check", {changes: Object.fromEntries(staged)}); }
   catch (e) { return toast(e.message, true); }
   const rows = [...staged].map(([name, value]) => ({name, current: byName(name).value, new: value,
     risk: chk.risks[name], error: chk.problems[name]}));
@@ -282,8 +282,8 @@ async function review() {
   go.addEventListener("click", async () => {
     go.disabled = true; go.textContent = "Writing…";
     try {
-      const out = await api("/api/apply", {changes: Object.fromEntries(staged),
-        setup_password: pw.value || undefined, confirm_risky: confirm.checked});
+      const out = await api("api/apply", {changes: Object.fromEntries(staged),
+        setup_password: pw.value || undefined, confirm_risky: confirm.checked ? Object.keys(chk.risks) : []});
       showResults(out);
     } catch (e) {
       const d = e.data || {};
@@ -329,7 +329,7 @@ function askReboot() {
   const go = h("button", {class: "danger", disabled: true}, "Reboot now");
   box.addEventListener("input", () => { go.disabled = box.value.trim() !== "reboot"; });
   go.addEventListener("click", async () => {
-    try { await api("/api/reboot", {confirm: "reboot"}); openDialog(h("h2", {}, "Rebooting"),
+    try { await api("api/reboot", {confirm: "reboot"}); openDialog(h("h2", {}, "Rebooting"),
       h("p", {}, view.hostname + " is going down. Reload this page in a few minutes."),
       h("div", {class: "actions"}, h("button", {onclick: closeDialog}, "Close"))); }
     catch (e) { toast(e.message, true); }
@@ -359,7 +359,7 @@ async function renderPresets(main) {
     h("p", {class: "dim small"}, "To make your own, change the settings you want, then choose “Save as preset…” in the bar at the bottom."));
   if (!presetData) {
     main.append(h("p", {class: "dim"}, "Loading…"));
-    try { presetData = await api("/api/presets"); } catch (e) { return toast(e.message, true); }
+    try { presetData = await api("api/presets"); } catch (e) { return toast(e.message, true); }
     if (section === PRESETS && !query) renderMain();
     return;
   }
@@ -389,7 +389,7 @@ function presetCard(p) {
     h("p", {class: "buttons"},
       ok.length && view.can_write ? h("button", {class: "primary", onclick: () => stageMany(ok)},
         "Stage " + ok.length + " change" + (ok.length === 1 ? "" : "s")) : null,
-      h("button", {title: "A file HP's own tools can import", onclick: () => { location.href = "/api/preset-export?id=" + encodeURIComponent(p.id); }}, "Download as HPSETUP"),
+      h("button", {title: "A file HP's own tools can import", onclick: () => { location.href = "api/preset-export?id=" + encodeURIComponent(p.id); }}, "Download as HPSETUP"),
       p.builtin ? null : h("button", {onclick: () => askDeletePreset(p)}, "Delete")));
 }
 
@@ -398,7 +398,7 @@ function askDeletePreset(p) {
     h("p", {}, "Only the preset is removed. No BIOS setting changes."),
     h("div", {class: "actions"}, h("button", {onclick: closeDialog}, "Cancel"),
       h("button", {class: "danger", onclick: async () => {
-        try { await api("/api/presets/delete", {id: p.id}); presetData = null; closeDialog(); renderMain(); toast("Preset deleted"); }
+        try { await api("api/presets/delete", {id: p.id}); presetData = null; closeDialog(); renderMain(); toast("Preset deleted"); }
         catch (e) { toast(e.message, true); }
       }}, "Delete preset")));
 }
@@ -412,7 +412,7 @@ function askSavePreset() {
   const save = async () => {
     err.textContent = "";
     try {
-      await api("/api/presets", {name: name.value, description: desc.value, values, replace: replace.checked});
+      await api("api/presets", {name: name.value, description: desc.value, values, replace: replace.checked});
       presetData = null; closeDialog(); toast("Preset saved. The changes are still staged.");
       if (section === PRESETS) renderMain();
     } catch (e) { err.textContent = e.message; }
@@ -442,7 +442,7 @@ function renderImport(main) {
   const redact = h("input", {type: "checkbox", id: "x-redact", checked: true});
   const ro = h("input", {type: "checkbox", id: "x-ro"});
   const link = (fmt, text) => h("button", {onclick: () => {
-    location.href = "/api/export?format=" + fmt + "&redact=" + (redact.checked ? 1 : 0) + "&readonly=" + (ro.checked ? 1 : 0);
+    location.href = "api/export?format=" + fmt + "&redact=" + (redact.checked ? 1 : 0) + "&readonly=" + (ro.checked ? 1 : 0);
   }}, text);
   const area = h("textarea", {rows: 10, spellcheck: "false", "aria-label": "HPSETUP text",
     placeholder: "Headless Boot\n\tDisable\n\t*Enable"});
@@ -460,7 +460,7 @@ function renderImport(main) {
     h("p", {}, pick), area,
     h("p", {class: "buttons"}, h("button", {class: "primary", onclick: async () => {
       if (!area.value.trim()) return toast("Paste or choose a file first", true);
-      try { importResult = await api("/api/import", {text: area.value}); renderMain(); }
+      try { importResult = await api("api/import", {text: area.value}); renderMain(); }
       catch (e) { toast(e.message, true); }
     }}, "Compare with this machine")));
   if (importResult) {
@@ -481,7 +481,7 @@ async function renderHistory(main) {
   main.append(h("h2", {}, HISTORY));
   if (!historyData) {
     main.append(h("p", {class: "dim"}, "Loading…"));
-    try { historyData = await api("/api/history"); } catch (e) { return toast(e.message, true); }
+    try { historyData = await api("api/history"); } catch (e) { return toast(e.message, true); }
     if (section === HISTORY && !query) renderMain();
     return;
   }
@@ -496,7 +496,7 @@ async function renderHistory(main) {
   main.append(d.snapshots.length ? h("table", {}, h("tbody", {}, d.snapshots.map((s) => h("tr", {},
       h("td", {}, when(s.taken)), h("td", {}, s.reason || ""),
       h("td", {}, h("button", {class: "small", onclick: async () => {
-        try { snapshotDiff = await api("/api/snapshot?id=" + encodeURIComponent(s.id)); renderMain(); } catch (e) { toast(e.message, true); }
+        try { snapshotDiff = await api("api/snapshot?id=" + encodeURIComponent(s.id)); renderMain(); } catch (e) { toast(e.message, true); }
       }}, "Compare with now"))))))
     : h("p", {class: "dim"}, "No snapshots yet."));
   if (snapshotDiff) {
@@ -513,7 +513,7 @@ window.addEventListener("beforeunload", (ev) => { if (staged.size) { ev.preventD
 
 (async () => {
   try {
-    const s = await api("/api/session");
+    const s = await api("api/session");
     if (s.authenticated) await load(); else showLogin();
   } catch (e) { showLogin(); $("login-error").textContent = e.message === "Signed out" ? "" : e.message; }
 })();
