@@ -63,7 +63,10 @@ class Api:
                             for p in self.presets.all()]}
 
     def view(self, actor=None, fresh=False):
-        settings = [dict(s, risky=catalog.risky(s)) for s in self.settings(fresh)]
+        settings = []
+        for s in self.settings(fresh):
+            level = catalog.worst_level(s)
+            settings.append(dict(s, risky=level is not None, risk_level=level))
         cats = [c for c in catalog.CATEGORY_ORDER if any(s["category"] == c for s in settings)]
         adapters = self.fw.display_adapters()
         written = self._since_boot()

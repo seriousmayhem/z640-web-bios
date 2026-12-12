@@ -155,16 +155,24 @@ def risk_level(name, new_value):
     return _match(name, new_value)[0]
 
 
-def risky(setting):
-    """Whether some value this setting accepts, other than the one it holds,
-    would raise a warning. Lets a page mark the setting before anyone edits it."""
+def worst_level(setting):
+    """The gravest warning some value this setting accepts, other than the one
+    it holds, would raise: CRITICAL, CAUTION or None. Lets a page mark the
+    setting before anyone edits it, and say how grave it is."""
     if setting.get("readonly"):
-        return False
+        return None
+    name = setting["name"]
     values = setting.get("possible_values")
     if values:
-        return any(risk(setting["name"], v) for v in values if v != setting.get("value"))
-    # Free-form values cannot be listed; any rule on the name counts.
-    return any(name_rx.search(setting["name"]) for name_rx, _, _, _ in _RISKS)
+        levels = {risk_level(name, v) for v in values if v != setting.get("value")}
+    else:
+        # Free-form values cannot be listed; any rule on the name counts.
+        levels = {level for name_rx, _, level, _ in _RISKS if name_rx.search(name)}
+    return CRITICAL if CRITICAL in levels else CAUTION if CAUTION in levels else None
+
+
+def risky(setting):
+    return worst_level(setting) is not None
 
 
 # Advice shown under the name at all times. What a setting *is* lives in

@@ -376,6 +376,9 @@ class ServerTests(Base):
         self.assertTrue(state["settings"][0].keys() >= {"risky"})
         by = {s["name"]: s for s in state["settings"]}
         self.assertTrue(by["Headless Boot"]["risky"])
+        self.assertEqual(by["Headless Boot"]["risk_level"], "critical")
+        self.assertEqual(by["Password Minimum Length"]["risk_level"], "caution")
+        self.assertIsNone(by["Fast Boot"]["risk_level"])
         self.assertFalse(by["Fast Boot"]["risky"])
         self.assertFalse(by["System BIOS Version"]["risky"])
         self.assertEqual((state["embedded"], state["actor"]), (False, None))

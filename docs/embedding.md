@@ -2,6 +2,8 @@
 
 A site that already signs people in (a home server's dashboard, say) can show the BIOS page inside itself instead of asking for a second token. The parent sits in front as a reverse proxy, says who is signed in, and may frame the page. This is "proxy mode".
 
+![The page inside a parent site, dark theme, one change staged](embedded.png)
+
 ## Starting it
 
 ```sh
@@ -57,7 +59,7 @@ The server never parses a request body it has not read as a new request: any ans
 These hold in both modes.
 
 - `GET api/session` returns `{"authenticated", "embedded", "actor"}`.
-- `GET api/state` adds `"embedded"`, `"actor"`, `"pending"` (every successful write since the machine started, newest first, as `{"name", "old", "new", "time", "source"}`; identity values hidden) and, on every setting, `"risky"`: true when some other value it accepts would raise a warning.
+- `GET api/state` adds `"embedded"`, `"actor"`, `"pending"` (every successful write since the machine started, newest first, as `{"name", "old", "new", "time", "source"}`; identity values hidden) and, on every setting, `"risky"`: true when some other value it accepts would raise a warning, with `"risk_level"` (`"critical"`, `"caution"` or null) saying how grave the worst one is.
 - `POST api/check` adds `"critical"`: the names whose warning is of the critical level (can stop the machine starting, cut remote access, or cannot be undone).
 - `POST api/apply` takes `"confirm_risky"` as a list of the setting names whose warnings the person saw. The server works the warnings out again and refuses with 409, writing nothing, unless every risky name is in the list. `true` is no longer accepted.
 - History entries may carry `"actor"`.
