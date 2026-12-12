@@ -628,6 +628,12 @@ class ProxyTests(Base):
         self.assertEqual((entry["actor"], entry["source"]), ("alice", "web alice"))
         self.assertEqual(self.call("/api/state")[1]["pending"][0]["source"], "web alice")
 
+    def test_a_name_outside_ascii_is_read_as_utf8(self):
+        # "ł" is C5 82 in UTF-8; read as Latin-1 the second byte is a control
+        # character and the person would be refused.
+        self.assertEqual(self.call("/api/session", user="Bartłomiej".encode())[1]["actor"], "Bartłomiej")
+        self.assertEqual(self.call("/api/session", user=b"\xff\xfe")[0], 401)
+
     def test_forwarded_user_is_required(self):
         for user in (None, "", "x" * 129, "bob\x01"):
             code, _, _ = self.call("/api/state", user=user)

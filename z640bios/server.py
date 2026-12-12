@@ -158,7 +158,11 @@ def forwarded_user(headers):
     values = headers.get_all("X-Forwarded-User") or []
     if len(values) != 1:
         return None
-    user = values[0]
+    try:
+        # http.server hands header bytes over as Latin-1; a name is UTF-8.
+        user = values[0].encode("latin-1").decode("utf-8")
+    except UnicodeError:
+        return None
     if not 1 <= len(user) <= 128 or not user.isprintable():
         return None
     return user
