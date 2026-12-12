@@ -204,7 +204,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         frame = self.app.frame_ancestors
         self.send_header("X-Frame-Options", "SAMEORIGIN" if frame == "self" else "DENY")
-        self.send_header("Referrer-Policy", "no-referrer")
+        # Not no-referrer: under it browsers send "Origin: null" on the page's
+        # own POSTs, and the Origin check would refuse them.
+        self.send_header("Referrer-Policy", "same-origin")
         self.send_header("Content-Security-Policy",
                          f"default-src 'self'; frame-ancestors '{frame}'; base-uri 'none'; "
                          "form-action 'self'")
